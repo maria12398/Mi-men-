@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Menú — Planificador semanal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#F7F3EC;
+  --card:#FFFDF9;
+  --olive:#3D4A35;
+  --olive-soft:#5C6B52;
+  --terracota:#C46A4D;
+  --terracota-deep:#A8512F;
+  --stone:#8B8478;
+  --stone-light:#D9D3C5;
+  --line:#E4DDCC;
+  --red-soft:#B5544A;
+  --shadow: 0 1px 2px rgba(61,74,53,0.06), 0 4px 16px rgba(61,74,53,0.06);
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:var(--cream);
+  color:var(--olive);
+  font-family:'Inter',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.serif{font-family:'Fraunces',serif;}
+
+/* ---------- Layout shell ---------- */
+.app{max-width:1100px;margin:0 auto;padding:0 20px 80px;}
+.topbar{
+  display:flex;align-items:baseline;justify-content:space-between;
+  padding:32px 0 18px;border-bottom:1px solid var(--line);
+  flex-wrap:wrap;gap:12px;
+}
+.brand{display:flex;align-items:baseline;gap:10px;}
+.brand .mark{
+  font-family:'Fraunces',serif;font-weight:700;font-size:26px;color:var(--terracota-deep);
+}
+.brand .tag{font-size:13px;color:var(--stone);font-weight:500;}
+
+.tabs{display:flex;gap:4px;background:#EFE9DA;border-radius:10px;padding:4px;}
+.tab-btn{
+  border:none;background:transparent;padding:9px 16px;border-radius:8px;
+  font-family:'Inter';font-weight:600;font-size:14px;color:var(--stone);
+  cursor:pointer;transition:all .15s ease;
+}
+.tab-btn.active{background:var(--card);color:var(--olive);box-shadow:var(--shadow);}
+.tab-btn:focus-visible{outline:2px solid var(--terracota);outline-offset:2px;}
+
+.view{display:none;animation:fade .25s ease;}
+.view.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+@media (prefers-reduced-motion: reduce){.view{animation:none;}}
+
+/* ---------- Empty / setup ---------- */
+.empty-state{
+  text-align:center;padding:90px 20px;
+}
+.empty-state .icon{font-size:42px;margin-bottom:14px;}
+.empty-state h2{font-size:26px;margin:0 0 10px;}
+.empty-state p{color:var(--stone);max-width:420px;margin:0 auto 28px;line-height:1.55;}
+
+.btn{
+  font-family:'Inter';font-weight:700;font-size:14.5px;
+  border:none;border-radius:9px;padding:13px 22px;cursor:pointer;
+  transition:transform .12s ease, box-shadow .12s ease;
+  display:inline-flex;align-items:center;gap:8px;
+}
+.btn:active{transform:scale(0.97);}
+.btn:focus-visible{outline:2px solid var(--olive);outline-offset:2px;}
+.btn-primary{background:var(--terracota);color:#fff;box-shadow:var(--shadow);}
+.btn-primary:hover{background:var(--terracota-deep);}
+.btn-secondary{background:transparent;color:var(--olive);border:1.5px solid var(--stone-light);}
+.btn-secondary:hover{border-color:var(--olive);}
+.btn-ghost{background:transparent;color:var(--stone);padding:8px 12px;font-weight:600;}
+.btn-ghost:hover{color:var(--olive);}
+.btn-sm{padding:8px 14px;font-size:13px;}
+
+/* ---------- Onboarding form ---------- */
+.onboard-card{
+  max-width:560px;margin:40px auto;background:var(--card);border-radius:18px;
+  padding:36px 34px;box-shadow:var(--shadow);
+}
+.onboard-card h2{font-size:24px;margin:0 0 6px;}
+.onboard-card .sub{color:var(--stone);font-size:14.5px;margin:0 0 28px;line-height:1.5;}
+.field{margin-bottom:22px;}
+.field label{display:block;font-weight:600;font-size:13.5px;margin-bottom:9px;color:var(--olive-soft);}
+.choice-group{display:flex;flex-wrap:wrap;gap:8px;}
+.choice{
+  border:1.5px solid var(--stone-light);background:#fff;border-radius:9px;
+  padding:9px 14px;font-size:13.5px;font-weight:600;color:var(--olive-soft);
+  cursor:pointer;transition:all .12s ease;
+}
+.choice:hover{border-color:var(--stone);}
+.choice.selected{background:var(--olive);border-color:var(--olive);color:#fff;}
+.choice:focus-visible{outline:2px solid var(--terracota);outline-offset:2px;}
+.field input[type=number], .field input[type=text]{
+  width:100%;border:1.5px solid var(--stone-light);border-radius:9px;padding:11px 13px;
+  font-family:'Inter';font-size:15px;color:var(--olive);background:#fff;
+}
+.field input:focus{outline:none;border-color:var(--terracota);}
+.field .hint{font-size:12.5px;color:var(--stone);margin-top:6px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+/* ---------- Calendar (Menu view) ---------- */
+.month-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin:26px 0 18px;flex-wrap:wrap;gap:12px;
+}
+.month-header h2{font-size:24px;margin:0;}
+.month-nav{display:flex;gap:6px;align-items:center;}
+.nav-btn{
+  width:34px;height:34px;border-radius:8px;border:1.5px solid var(--stone-light);
+  background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:15px;color:var(--olive);
+}
+.nav-btn:hover{border-color:var(--olive);}
+.kcal-badge{
+  font-size:12.5px;font-weight:700;color:var(--olive-soft);background:#EFE9DA;
+  padding:5px 11px;border-radius:20px;
+}
+
+.cal-grid{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:8px;
+}
+.cal-dow{font-size:11.5px;font-weight:700;color:var(--stone);text-align:center;
+  text-transform:uppercase;letter-spacing:.04em;padding-bottom:4px;}
+.cal-cell{
+  background:var(--card);border-radius:12px;padding:10px 9px;min-height:118px;
+  cursor:grab;border:1.5px solid transparent;box-shadow:var(--shadow);
+  transition:border-color .12s ease, transform .12s ease, opacity .12s ease;
+  display:flex;flex-direction:column;gap:6px;
+}
+.cal-cell:hover{border-color:var(--terracota);}
+.cal-cell:focus-visible{outline:2px solid var(--terracota);outline-offset:2px;}
+.cal-cell.empty{background:transparent;box-shadow:none;cursor:default;}
+.cal-cell.today{border-color:var(--olive);}
+.cal-cell.dragging{opacity:0.4;cursor:grabbing;}
+.cal-cell.drag-over{border-color:var(--terracota);border-style:dashed;background:#FBEFE7;transform:scale(1.02);}
+.cal-daynum{font-size:12px;font-weight:700;color:var(--stone);display:flex;align-items:center;justify-content:space-between;}
+.cal-daynum.today-num{color:var(--terracota-deep);}
+.drag-handle{color:var(--stone-light);font-size:11px;cursor:grab;}
+.cal-meal{font-size:11.5px;line-height:1.3;color:var(--olive-soft);}
+.cal-meal b{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--stone);font-weight:700;margin-bottom:1px;}
+.cal-meal .dish{font-family:'Fraunces',serif;font-weight:500;font-size:12.5px;color:var(--olive);}
+
+@media (max-width:680px){
+  .cal-grid{gap:5px;}
+  .cal-cell{min-height:auto;padding:8px 6px;border-radius:9px;}
+  .cal-meal .dish{font-size:11px;}
+  .cal-dow{font-size:9.5px;}
+}
+
+/* ---------- Week view ---------- */
+.week-view{display:flex;flex-direction:column;gap:10px;}
+.week-day-row{
+  background:var(--card);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);
+  display:grid;grid-template-columns:90px 1fr 1fr;gap:16px;align-items:center;
+  cursor:grab;border:1.5px solid transparent;transition:border-color .12s ease, opacity .12s ease, transform .12s ease;
+}
+.week-day-row.today{border-color:var(--olive);}
+.week-day-row.dragging{opacity:0.4;cursor:grabbing;}
+.week-day-row.drag-over{border-color:var(--terracota);border-style:dashed;background:#FBEFE7;transform:scale(1.01);}
+.week-day-label{display:flex;flex-direction:column;gap:2px;}
+.week-day-label .dow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--stone);}
+.week-day-label .num{font-family:'Fraunces',serif;font-size:22px;font-weight:600;color:var(--olive);}
+.week-day-label .num.today-num{color:var(--terracota-deep);}
+.week-meal-col{display:flex;flex-direction:column;gap:2px;}
+.week-meal-col .meal-tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--terracota-deep);}
+.week-meal-col .dish{font-family:'Fraunces',serif;font-size:14.5px;color:var(--olive);}
+.week-meal-col .kcal-sm{font-size:11.5px;color:var(--stone);}
+
+@media (max-width:680px){
+  .week-day-row{grid-template-columns:1fr;gap:8px;padding:14px;}
+  .week-day-label{flex-direction:row;align-items:baseline;gap:8px;}
+}
+
+/* ---------- Day detail panel (modal) ---------- */
+.overlay{
+  position:fixed;inset:0;background:rgba(61,74,53,0.35);backdrop-filter:blur(2px);
+  display:flex;align-items:flex-end;justify-content:center;z-index:50;
+  opacity:0;pointer-events:none;transition:opacity .2s ease;
+}
+.overlay.show{opacity:1;pointer-events:auto;}
+@media (min-width:680px){.overlay{align-items:center;}}
+.sheet{
+  background:var(--cream);border-radius:20px 20px 0 0;width:100%;max-width:560px;
+  max-height:85vh;overflow-y:auto;padding:28px 26px 34px;
+  transform:translateY(16px);transition:transform .2s ease;
+}
+@media (min-width:680px){.sheet{border-radius:20px;transform:scale(.97);}}
+.overlay.show .sheet{transform:translateY(0);}
+@media (min-width:680px){.overlay.show .sheet{transform:scale(1);}}
+
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;}
+.sheet-head h3{font-size:21px;margin:0;}
+.sheet-head .date-sub{color:var(--stone);font-size:13px;margin-top:3px;}
+.close-x{background:none;border:none;font-size:20px;color:var(--stone);cursor:pointer;padding:4px;line-height:1;}
+.close-x:hover{color:var(--olive);}
+
+.meal-block{background:var(--card);border-radius:14px;padding:18px 18px;margin-bottom:14px;box-shadow:var(--shadow);}
+.meal-block .meal-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--terracota-deep);margin-bottom:8px;}
+.meal-block .dish-name{font-family:'Fraunces',serif;font-size:19px;font-weight:600;margin:0 0 6px;}
+.meal-block .dish-meta{font-size:12.5px;color:var(--stone);margin-bottom:12px;}
+.meal-block .dish-meta span{margin-right:12px;}
+.meal-actions{display:flex;gap:8px;}
+
+/* ---------- Shopping list view ---------- */
+.week-tabs{display:flex;gap:6px;margin:22px 0 20px;flex-wrap:wrap;}
+.week-tab{
+  border:1.5px solid var(--stone-light);background:#fff;border-radius:9px;
+  padding:9px 15px;font-weight:600;font-size:13.5px;color:var(--olive-soft);cursor:pointer;
+}
+.week-tab.active{background:var(--olive);border-color:var(--olive);color:#fff;}
+
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;}
+.shop-cat{background:var(--card);border-radius:14px;padding:18px 18px 8px;box-shadow:var(--shadow);}
+.shop-cat h4{
+  font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--terracota-deep);
+  margin:0 0 10px;font-weight:700;display:flex;align-items:center;gap:7px;
+}
+.shop-item{
+  display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);
+  font-size:14px;
+}
+.shop-item:last-child{border-bottom:none;}
+.shop-item input[type=checkbox]{
+  width:18px;height:18px;accent-color:var(--olive);cursor:pointer;flex-shrink:0;
+}
+.shop-item label{flex:1;cursor:pointer;}
+.shop-item.checked label{color:var(--stone);text-decoration:line-through;}
+.shop-item .qty{color:var(--stone);font-size:12.5px;font-weight:600;flex-shrink:0;}
+
+.list-actions{display:flex;justify-content:flex-end;gap:10px;margin-bottom:4px;}
+
+/* ---------- Swap picker ---------- */
+.swap-options{display:flex;flex-direction:column;gap:8px;margin-top:6px;}
+.swap-option{
+  display:flex;justify-content:space-between;align-items:center;
+  border:1.5px solid var(--stone-light);border-radius:11px;padding:12px 14px;
+  cursor:pointer;background:#fff;
+}
+.swap-option:hover{border-color:var(--terracota);}
+.swap-option .name{font-family:'Fraunces',serif;font-size:14.5px;font-weight:600;}
+.swap-option .kcal{font-size:12px;color:var(--stone);font-weight:600;}
+.swap-option.custom-dish{border-style:dashed;border-color:var(--terracota-deep);background:#FBEFE7;}
+.swap-option.custom-dish .name::before{content:"✨ ";}
+
+.create-dish-btn{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  border:1.5px dashed var(--stone-light);border-radius:11px;padding:12px 14px;
+  cursor:pointer;background:transparent;color:var(--olive-soft);font-weight:600;font-size:13.5px;
+  width:100%;font-family:'Inter';
+}
+.create-dish-btn:hover{border-color:var(--olive);color:var(--olive);}
+
+.custom-form{
+  background:#fff;border:1.5px solid var(--stone-light);border-radius:13px;
+  padding:16px;margin-top:8px;display:flex;flex-direction:column;gap:12px;
+}
+.custom-form .form-row{display:flex;flex-direction:column;gap:6px;}
+.custom-form label{font-size:12.5px;font-weight:600;color:var(--olive-soft);}
+.custom-form input[type=text], .custom-form input[type=number]{
+  border:1.5px solid var(--stone-light);border-radius:8px;padding:9px 11px;font-size:14px;font-family:'Inter';
+}
+.custom-form input:focus{outline:none;border-color:var(--terracota);}
+.ing-row{display:grid;grid-template-columns:1fr 70px 70px 1fr auto;gap:6px;align-items:center;}
+.ing-row input, .ing-row select{
+  border:1.5px solid var(--stone-light);border-radius:7px;padding:7px 8px;font-size:12.5px;font-family:'Inter';
+}
+.ing-remove{background:none;border:none;color:var(--stone);cursor:pointer;font-size:16px;padding:2px 6px;}
+.ing-remove:hover{color:var(--red-soft);}
+.add-ing-btn{
+  background:none;border:1px dashed var(--stone-light);border-radius:8px;padding:7px;
+  font-size:12.5px;font-weight:600;color:var(--olive-soft);cursor:pointer;
+}
+.add-ing-btn:hover{border-color:var(--olive);}
+.custom-form-actions{display:flex;gap:8px;justify-content:flex-end;}
+.kcal-estimate{
+  font-size:13.5px;color:var(--olive-soft);background:#F3EEE3;border-radius:9px;
+  padding:9px 12px;text-align:center;
+}
+.kcal-estimate strong{color:var(--terracota-deep);}
+.excluded-note{
+  font-size:12px;font-weight:600;color:var(--terracota);font-style:italic;
+  margin:-2px 0 4px;
+}
+
+/* ---------- Month style selector ---------- */
+.style-selector{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  margin:-6px 0 18px;
+}
+.style-label{font-size:12.5px;font-weight:600;color:var(--stone);}
+.style-btn{
+  border:1.5px solid var(--stone-light);background:#fff;border-radius:20px;
+  padding:6px 13px;font-size:12.5px;font-weight:600;color:var(--olive-soft);
+  cursor:pointer;font-family:'Inter';transition:all .12s ease;
+}
+.style-btn:hover{border-color:var(--olive);}
+.style-btn.active{background:var(--olive);border-color:var(--olive);color:#fff;}
+
+/* ---------- Members ---------- */
+.member-card{
+  background:#fff;border:1.5px solid var(--stone-light);border-radius:11px;
+  padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;
+}
+.member-card .member-info{font-size:13.5px;color:var(--olive);}
+.member-card .member-info strong{font-weight:700;}
+.member-card .member-info .member-meta{font-size:12px;color:var(--stone);margin-top:2px;}
+.member-card .member-remove{background:none;border:none;color:var(--stone);cursor:pointer;font-size:16px;padding:4px 8px;}
+.member-card .member-remove:hover{color:var(--red-soft);}
+.member-form{
+  background:#fff;border:1.5px solid var(--stone-light);border-radius:11px;
+  padding:14px;margin-bottom:8px;display:flex;flex-direction:column;gap:10px;
+}
+.member-form .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.member-form .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.member-form input{border:1.5px solid var(--stone-light);border-radius:8px;padding:8px 10px;font-size:13px;font-family:'Inter';width:100%;box-sizing:border-box;}
+.member-form input:focus{outline:none;border-color:var(--terracota);}
+.member-form label{font-size:11.5px;font-weight:600;color:var(--olive-soft);display:block;margin-bottom:3px;}
+.member-form .choice{padding:7px 11px;font-size:12px;}
+.member-form-actions{display:flex;gap:8px;justify-content:flex-end;}
+
+footer.settings-link{text-align:center;margin-top:10px;}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <span class="mark">Tu Menú</span>
+      <span class="tag">comida y cena, sin pensar</span>
+    </div>
+    <div class="tabs" id="mainTabs" style="display:none;">
+      <button class="tab-btn active" data-view="menu">Menú</button>
+      <button class="tab-btn" data-view="shop">Lista de la compra</button>
+      <button class="tab-btn" data-view="settings">Ajustes</button>
+    </div>
+  </div>
+
+  <!-- ONBOARDING -->
+  <div id="onboardView" class="view active">
+    <div class="onboard-card">
+      <h2>Configura tu menú</h2>
+      <p class="sub">Con esto generamos un mes de comidas y cenas pensado para ti. Puedes cambiarlo cuando quieras desde Ajustes.</p>
+
+      <div class="field">
+        <label>Objetivo</label>
+        <div class="choice-group" id="goalGroup">
+          <div class="choice" data-val="perder">Perder peso</div>
+          <div class="choice" data-val="mantener">Mantener peso</div>
+          <div class="choice" data-val="ganar">Ganar músculo</div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>Sexo (para calcular calorías)</label>
+          <div class="choice-group" id="sexGroup">
+            <div class="choice" data-val="mujer">Mujer</div>
+            <div class="choice" data-val="hombre">Hombre</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Nivel de actividad</label>
+          <div class="choice-group" id="activityGroup">
+            <div class="choice" data-val="baja">Baja</div>
+            <div class="choice" data-val="media">Media</div>
+            <div class="choice" data-val="alta">Alta</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>Edad</label>
+          <input type="number" id="ageInput" placeholder="35" min="14" max="100">
+        </div>
+        <div class="field">
+          <label>Peso (kg)</label>
+          <input type="number" id="weightInput" placeholder="70" min="30" max="250">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Altura (cm)</label>
+        <input type="number" id="heightInput" placeholder="170" min="120" max="220">
+        <div class="hint">Usamos esto solo para estimar tus calorías diarias objetivo — nada se comparte ni se guarda fuera de tu navegador.</div>
+      </div>
+
+      <div class="field">
+        <label>¿Alguien más come en casa?</label>
+        <div class="hint" style="margin-bottom:10px;">Si cocinas para más personas, añádelas aquí. Cada una tendrá su propia ración según su objetivo. Si no, déjalo vacío.</div>
+        <div id="membersListOnboard"></div>
+        <button type="button" class="btn btn-secondary btn-sm" id="addMemberOnboard" style="margin-top:6px;">+ Añadir persona</button>
+      </div>
+
+      <div class="field">
+        <label>Restricciones alimentarias</label>
+        <div class="choice-group" id="restrictionGroup">
+          <div class="choice" data-val="sin_gluten">Sin gluten</div>
+          <div class="choice" data-val="sin_lactosa">Sin lactosa</div>
+          <div class="choice" data-val="vegetariano">Vegetariano</div>
+          <div class="choice" data-val="vegano">Vegano</div>
+        </div>
+        <div class="hint">Puedes marcar varias, o ninguna si no tienes restricciones.</div>
+      </div>
+
+      <div class="field" id="proteinField">
+        <label>¿Qué proteínas quieres que aparezcan en tu menú?</label>
+        <div class="choice-group" id="proteinGroup">
+          <div class="choice" data-val="pollo">Pollo</div>
+          <div class="choice" data-val="pavo">Pavo</div>
+          <div class="choice" data-val="ternera">Ternera</div>
+          <div class="choice" data-val="cerdo">Cerdo / embutido</div>
+          <div class="choice" data-val="conejo">Conejo</div>
+          <div class="choice" data-val="salmon">Salmón</div>
+          <div class="choice" data-val="atun">Atún</div>
+          <div class="choice" data-val="marisco">Marisco / gambas</div>
+        </div>
+        <div class="hint">Marca solo las que te gusten. Por ejemplo, si solo quieres salmón y atún de pescado, marca esas dos y deja el resto sin marcar — nunca verás merluza ni dorada en tu menú.</div>
+      </div>
+
+      <div class="field" id="vegField">
+        <label>¿Hay alguna verdura que quieras evitar?</label>
+        <div class="choice-group" id="vegGroup">
+          <div class="choice" data-val="tomate">Tomate</div>
+          <div class="choice" data-val="pimiento">Pimiento</div>
+          <div class="choice" data-val="calabacin">Calabacín</div>
+          <div class="choice" data-val="calabaza">Calabaza</div>
+          <div class="choice" data-val="zanahoria">Zanahoria</div>
+          <div class="choice" data-val="brocoli">Brócoli</div>
+          <div class="choice" data-val="espinacas">Espinacas</div>
+          <div class="choice" data-val="champinones">Champiñones</div>
+          <div class="choice" data-val="pepino">Pepino</div>
+          <div class="choice" data-val="aguacate">Aguacate</div>
+          <div class="choice" data-val="lechuga">Lechuga / rúcula</div>
+          <div class="choice" data-val="esparragos">Espárragos</div>
+          <div class="choice" data-val="patata">Patata / boniato</div>
+          <div class="choice" data-val="puerro">Puerro</div>
+          <div class="choice" data-val="apio">Apio</div>
+          <div class="choice" data-val="judias_verdes">Judías verdes</div>
+          <div class="choice" data-val="maiz">Maíz</div>
+          <div class="choice" data-val="sandia">Sandía</div>
+        </div>
+        <div class="hint">Marca solo las que NO quieres ver en tu menú. Si no marcas ninguna, verás todas las verduras sin restricción.</div>
+      </div>
+
+      <div class="field">
+        <label>¿Algo más que evitar? (opcional)</label>
+        <input type="text" id="dislikesInput" placeholder="ej. champiñones, picante...">
+      </div>
+
+      <button class="btn btn-primary" id="generateBtn" style="width:100%;justify-content:center;">Generar mi menú del mes</button>
+    </div>
+  </div>
+
+  <!-- MENU VIEW -->
+  <div id="menuView" class="view">
+    <div class="month-header">
+      <h2 id="monthLabel" class="serif"></h2>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <div class="tabs" id="periodToggle">
+          <button class="tab-btn active" data-period="month">Mes</button>
+          <button class="tab-btn" data-period="week">Semana</button>
+        </div>
+        <span class="kcal-badge" id="kcalBadge"></span>
+        <div class="month-nav">
+          <button class="nav-btn" id="prevMonth" aria-label="Anterior">‹</button>
+          <button class="nav-btn" id="nextMonth" aria-label="Siguiente">›</button>
+        </div>
+      </div>
+    </div>
+    <div class="style-selector" id="styleSelector">
+      <span class="style-label">Este mes quiero:</span>
+      <button class="style-btn" data-style="equilibrado">⚖️ Equilibrado</button>
+      <button class="style-btn" data-style="frio">🥗 Más ensaladas</button>
+      <button class="style-btn" data-style="cuchara">🍲 Más platos de cuchara</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div id="weekView" class="week-view" style="display:none;"></div>
+  </div>
+
+  <!-- SHOPPING LIST VIEW -->
+  <div id="shopView" class="view">
+    <div class="month-header">
+      <h2 class="serif">Lista de la compra</h2>
+      <span class="kcal-badge" id="householdBadge"></span>
+    </div>
+    <div class="week-tabs" id="weekTabs"></div>
+    <div class="list-actions">
+      <button class="btn btn-ghost btn-sm" id="resetChecksBtn">Desmarcar todo</button>
+    </div>
+    <div class="shop-grid" id="shopGrid"></div>
+  </div>
+
+  <!-- SETTINGS VIEW -->
+  <div id="settingsView" class="view">
+    <div class="onboard-card" style="margin-top:26px;">
+      <h2>Ajustes</h2>
+      <p class="sub">Cambia tus preferencias y vuelve a generar el menú cuando quieras.</p>
+
+      <div class="field">
+        <label>Objetivo</label>
+        <div class="choice-group" id="goalGroup2"></div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Sexo</label>
+          <div class="choice-group" id="sexGroup2"></div>
+        </div>
+        <div class="field">
+          <label>Actividad</label>
+          <div class="choice-group" id="activityGroup2"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Edad</label><input type="number" id="ageInput2"></div>
+        <div class="field"><label>Peso (kg)</label><input type="number" id="weightInput2"></div>
+      </div>
+      <div class="field"><label>Altura (cm)</label><input type="number" id="heightInput2"></div>
+      <div class="field">
+        <label>Personas que comen en casa (además de ti)</label>
+        <div id="membersListSettings"></div>
+        <button type="button" class="btn btn-secondary btn-sm" id="addMemberSettings" style="margin-top:6px;">+ Añadir persona</button>
+      </div>
+      <div class="field">
+        <label>Restricciones</label>
+        <div class="choice-group" id="restrictionGroup2"></div>
+      </div>
+      <div class="field">
+        <label>Proteínas que quieres en tu menú</label>
+        <div class="choice-group" id="proteinGroup2"></div>
+        <div class="hint">Solo verás platos con las proteínas que marques aquí.</div>
+      </div>
+      <div class="field">
+        <label>Verduras a evitar</label>
+        <div class="choice-group" id="vegGroup2"></div>
+        <div class="hint">Marca las que NO quieres en tu menú.</div>
+      </div>
+      <div class="field">
+        <label>No te gusta / evitar</label>
+        <input type="text" id="dislikesInput2">
+      </div>
+
+      <button class="btn btn-primary" id="regenerateBtn" style="width:100%;justify-content:center;">Guardar y regenerar menú del mes</button>
+      <div style="text-align:center;margin-top:14px;">
+        <button class="btn btn-ghost btn-sm" id="resetAllBtn">Borrar todos mis datos</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Day detail overlay -->
+<div class="overlay" id="dayOverlay">
+  <div class="sheet" id="daySheet"></div>
+</div>
+
+<script>
+/* ============================================================
+   DATOS: banco de recetas sin gluten / sin lactosa
+   Cada receta: nombre, tipo (comida/cena), kcal aprox, tags, season, ingredientes
+   tags: tipo de proteína (para filtros finos) + dieta (vegano/vegetariano)
+   season: 'verano' | 'invierno' | 'todo' (apta cualquier época)
+   ingredientes: [{nombre, cantidad, unidad, categoria}]
+   ============================================================ */
+const RECIPES = [
+  {id:'c1', meal:'comida', name:'Pollo al horno con boniato y brócoli', kcal:520, tags:['pollo'], veg:['boniato','brocoli'], season:'invierno', tipo:'plancha',
+    ing:[{n:'Pechuga de pollo',q:180,u:'g',cat:'Carnicería'},{n:'Boniato',q:250,u:'g',cat:'Verdulería'},{n:'Brócoli',q:200,u:'g',cat:'Verdulería'},{n:'Aceite de oliva',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'c13', meal:'comida', name:'Ensalada templada de pollo, aguacate y maíz', kcal:500, tags:['pollo'], veg:['aguacate','maiz','lechuga','tomate'], season:'verano', tipo:'frio',
+    ing:[{n:'Pechuga de pollo',q:160,u:'g',cat:'Carnicería'},{n:'Aguacate',q:1,u:'ud',cat:'Verdulería'},{n:'Maíz dulce',q:100,u:'g',cat:'Despensa'},{n:'Lechuga',q:100,u:'g',cat:'Verdulería'},{n:'Tomate cherry',q:100,u:'g',cat:'Verdulería'}]},
+  {id:'c14', meal:'comida', name:'Pollo al limón con arroz y calabacín salteado', kcal:530, tags:['pollo'], veg:['calabacin'], season:'todo', tipo:'plancha',
+    ing:[{n:'Pechuga de pollo',q:180,u:'g',cat:'Carnicería'},{n:'Arroz blanco',q:70,u:'g',cat:'Despensa'},{n:'Calabacín',q:150,u:'g',cat:'Verdulería'},{n:'Limón',q:1,u:'ud',cat:'Verdulería'}]},
+  {id:'c4', meal:'comida', name:'Ternera salteada con arroz y pimientos', kcal:600, tags:['ternera'], veg:['pimiento'], season:'todo', tipo:'plancha',
+    ing:[{n:'Solomillo de ternera',q:160,u:'g',cat:'Carnicería'},{n:'Arroz blanco',q:80,u:'g',cat:'Despensa'},{n:'Pimiento verde',q:100,u:'g',cat:'Verdulería'},{n:'Cebolla',q:60,u:'g',cat:'Verdulería'}]},
+  {id:'c7', meal:'comida', name:'Pavo a la plancha con puré de calabaza', kcal:470, tags:['pavo'], veg:['calabaza'], season:'invierno', tipo:'plancha',
+    ing:[{n:'Pechuga de pavo',q:180,u:'g',cat:'Carnicería'},{n:'Calabaza',q:250,u:'g',cat:'Verdulería'},{n:'Aceite de oliva',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'c10', meal:'comida', name:'Conejo guisado con champiñones', kcal:490, tags:['conejo'], veg:['champinones','tomate'], season:'todo', tipo:'cuchara',
+    ing:[{n:'Conejo',q:200,u:'g',cat:'Carnicería'},{n:'Champiñones',q:150,u:'g',cat:'Verdulería'},{n:'Tomate triturado',q:100,u:'g',cat:'Despensa'}]},
+  {id:'c12', meal:'comida', name:'Alubias blancas con chorizo (sin gluten)', kcal:560, tags:['cerdo'], veg:['pimiento'], season:'invierno', tipo:'cuchara',
+    ing:[{n:'Alubias blancas cocidas',q:200,u:'g',cat:'Despensa'},{n:'Chorizo sin gluten',q:60,u:'g',cat:'Carnicería'},{n:'Pimiento rojo',q:80,u:'g',cat:'Verdulería'}]},
+  {id:'c26', meal:'comida', name:'Lomo de cerdo a la plancha con ensalada de tomate y maíz', kcal:540, tags:['cerdo'], veg:['tomate','maiz','lechuga'], season:'verano', tipo:'frio',
+    ing:[{n:'Lomo de cerdo',q:170,u:'g',cat:'Carnicería'},{n:'Tomate',q:120,u:'g',cat:'Verdulería'},{n:'Maíz dulce',q:80,u:'g',cat:'Despensa'},{n:'Lechuga',q:80,u:'g',cat:'Verdulería'}]},
+  {id:'c15', meal:'comida', name:'Brochetas de pavo con ensalada de pimientos asados', kcal:480, tags:['pavo'], veg:['pimiento'], season:'verano', tipo:'frio',
+    ing:[{n:'Pechuga de pavo',q:170,u:'g',cat:'Carnicería'},{n:'Pimiento rojo',q:100,u:'g',cat:'Verdulería'},{n:'Pimiento verde',q:100,u:'g',cat:'Verdulería'},{n:'Cebolla',q:50,u:'g',cat:'Verdulería'}]},
+  {id:'c16', meal:'comida', name:'Tartar de ternera con ensalada fresca', kcal:520, tags:['ternera'], veg:['rucula','tomate'], season:'verano', tipo:'frio',
+    ing:[{n:'Solomillo de ternera',q:150,u:'g',cat:'Carnicería'},{n:'Rúcula',q:60,u:'g',cat:'Verdulería'},{n:'Tomate cherry',q:100,u:'g',cat:'Verdulería'},{n:'Aceite de oliva',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'c2', meal:'comida', name:'Salmón a la plancha con quinoa y espárragos', kcal:560, tags:['salmon'], veg:['esparragos'], season:'todo', tipo:'plancha',
+    ing:[{n:'Salmón fresco',q:170,u:'g',cat:'Pescadería'},{n:'Quinoa',q:80,u:'g',cat:'Despensa'},{n:'Espárragos verdes',q:150,u:'g',cat:'Verdulería'},{n:'Limón',q:1,u:'ud',cat:'Verdulería'}]},
+  {id:'c17', meal:'comida', name:'Tartar de salmón con aguacate y mango', kcal:540, tags:['salmon'], veg:['aguacate'], season:'verano', tipo:'frio',
+    ing:[{n:'Salmón fresco',q:170,u:'g',cat:'Pescadería'},{n:'Aguacate',q:1,u:'ud',cat:'Verdulería'},{n:'Mango',q:1,u:'ud',cat:'Frutería/Otros'},{n:'Lima',q:1,u:'ud',cat:'Verdulería'}]},
+  {id:'c18', meal:'comida', name:'Salmón al horno con patata y eneldo', kcal:570, tags:['salmon'], veg:['patata'], season:'invierno', tipo:'plancha',
+    ing:[{n:'Salmón fresco',q:180,u:'g',cat:'Pescadería'},{n:'Patata',q:220,u:'g',cat:'Verdulería'},{n:'Eneldo fresco',q:1,u:'manojo',cat:'Verdulería'}]},
+  {id:'c8', meal:'comida', name:'Atún encebollado con arroz integral', kcal:540, tags:['atun'], veg:[], season:'invierno', tipo:'plancha',
+    ing:[{n:'Atún fresco',q:170,u:'g',cat:'Pescadería'},{n:'Arroz integral',q:80,u:'g',cat:'Despensa'},{n:'Cebolla',q:120,u:'g',cat:'Verdulería'}]},
+  {id:'c19', meal:'comida', name:'Tataki de atún con ensalada de pepino y sésamo', kcal:500, tags:['atun'], veg:['pepino'], season:'verano', tipo:'frio',
+    ing:[{n:'Atún fresco',q:180,u:'g',cat:'Pescadería'},{n:'Pepino',q:150,u:'g',cat:'Verdulería'},{n:'Sésamo',q:1,u:'cda',cat:'Despensa'},{n:'Salsa de soja sin gluten',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'c20', meal:'comida', name:'Ensalada de atún, alubias y tomate', kcal:480, tags:['atun'], veg:['tomate'], season:'todo', tipo:'frio',
+    ing:[{n:'Atún en conserva (aceite oliva)',q:2,u:'lata',cat:'Despensa'},{n:'Alubias blancas cocidas',q:150,u:'g',cat:'Despensa'},{n:'Tomate',q:120,u:'g',cat:'Verdulería'}]},
+  {id:'c21', meal:'comida', name:'Paella de gambas y marisco (arroz)', kcal:550, tags:['marisco'], veg:['pimiento','tomate'], season:'todo', tipo:'plancha',
+    ing:[{n:'Gambas peladas',q:150,u:'g',cat:'Pescadería'},{n:'Arroz blanco',q:90,u:'g',cat:'Despensa'},{n:'Pimiento rojo',q:80,u:'g',cat:'Verdulería'},{n:'Tomate triturado',q:60,u:'g',cat:'Despensa'}]},
+  {id:'c22', meal:'comida', name:'Ensalada fría de gambas, aguacate y mango', kcal:460, tags:['marisco'], veg:['aguacate','lechuga'], season:'verano', tipo:'frio',
+    ing:[{n:'Gambas peladas',q:180,u:'g',cat:'Pescadería'},{n:'Aguacate',q:1,u:'ud',cat:'Verdulería'},{n:'Mango',q:1,u:'ud',cat:'Frutería/Otros'},{n:'Lechuga',q:80,u:'g',cat:'Verdulería'}]},
+  {id:'c23', meal:'comida', name:'Gambas al ajillo con patatas panaderas', kcal:520, tags:['marisco'], veg:['patata'], season:'invierno', tipo:'plancha',
+    ing:[{n:'Gambas peladas',q:180,u:'g',cat:'Pescadería'},{n:'Patata',q:200,u:'g',cat:'Verdulería'},{n:'Ajo',q:3,u:'ud',cat:'Verdulería'}]},
+  {id:'c3', meal:'comida', name:'Lentejas estofadas con verduras', kcal:480, tags:['vegano','vegetariano'], veg:['zanahoria','tomate','pimiento'], season:'invierno', tipo:'cuchara',
+    ing:[{n:'Lentejas',q:120,u:'g',cat:'Despensa'},{n:'Zanahoria',q:100,u:'g',cat:'Verdulería'},{n:'Cebolla',q:80,u:'g',cat:'Verdulería'},{n:'Tomate triturado',q:150,u:'g',cat:'Despensa'},{n:'Pimiento rojo',q:80,u:'g',cat:'Verdulería'}]},
+  {id:'c6', meal:'comida', name:'Garbanzos con espinacas y comino', kcal:500, tags:['vegano','vegetariano'], veg:['espinacas'], season:'invierno', tipo:'cuchara',
+    ing:[{n:'Garbanzos cocidos',q:200,u:'g',cat:'Despensa'},{n:'Espinacas frescas',q:150,u:'g',cat:'Verdulería'},{n:'Ajo',q:2,u:'ud',cat:'Verdulería'},{n:'Comino molido',q:1,u:'cdta',cat:'Despensa'}]},
+  {id:'c9', meal:'comida', name:'Tofu salteado con verduras y jengibre', kcal:430, tags:['vegano','vegetariano'], veg:['calabacin','zanahoria'], season:'todo', tipo:'plancha',
+    ing:[{n:'Tofu firme',q:200,u:'g',cat:'Frutería/Otros'},{n:'Calabacín',q:120,u:'g',cat:'Verdulería'},{n:'Zanahoria',q:80,u:'g',cat:'Verdulería'},{n:'Jengibre fresco',q:1,u:'cdta',cat:'Verdulería'}]},
+  {id:'c24', meal:'comida', name:'Ensalada de garbanzos, pepino y menta', kcal:450, tags:['vegano','vegetariano'], veg:['pepino','tomate'], season:'verano', tipo:'frio',
+    ing:[{n:'Garbanzos cocidos',q:200,u:'g',cat:'Despensa'},{n:'Pepino',q:150,u:'g',cat:'Verdulería'},{n:'Menta fresca',q:1,u:'manojo',cat:'Verdulería'},{n:'Tomate',q:100,u:'g',cat:'Verdulería'}]},
+  {id:'c25', meal:'comida', name:'Gazpacho con tropezones y tortilla francesa', kcal:420, tags:['vegetariano'], veg:['tomate','pimiento','pepino'], season:'verano', tipo:'frio',
+    ing:[{n:'Tomate',q:400,u:'g',cat:'Verdulería'},{n:'Pimiento verde',q:80,u:'g',cat:'Verdulería'},{n:'Pepino',q:100,u:'g',cat:'Verdulería'},{n:'Huevos',q:2,u:'ud',cat:'Frutería/Otros'}]},
+  {id:'d1', meal:'cena', name:'Tortilla de claras con espinacas', kcal:280, tags:['vegetariano'], veg:['espinacas'], season:'todo', tipo:'plancha',
+    ing:[{n:'Claras de huevo',q:4,u:'ud',cat:'Frutería/Otros'},{n:'Espinacas frescas',q:100,u:'g',cat:'Verdulería'}]},
+  {id:'d5', meal:'cena', name:'Huevos revueltos con champiñones', kcal:310, tags:['vegetariano'], veg:['champinones'], season:'invierno', tipo:'plancha',
+    ing:[{n:'Huevos',q:3,u:'ud',cat:'Frutería/Otros'},{n:'Champiñones',q:120,u:'g',cat:'Verdulería'}]},
+  {id:'d13', meal:'cena', name:'Tortilla francesa con ensalada de tomate', kcal:300, tags:['vegetariano'], veg:['tomate'], season:'verano', tipo:'frio',
+    ing:[{n:'Huevos',q:3,u:'ud',cat:'Frutería/Otros'},{n:'Tomate',q:150,u:'g',cat:'Verdulería'}]},
+  {id:'d14', meal:'cena', name:'Gazpacho de sandía y tomate', kcal:200, tags:['vegano','vegetariano'], veg:['sandia','tomate','pepino'], season:'verano', tipo:'frio',
+    ing:[{n:'Sandía',q:300,u:'g',cat:'Frutería/Otros'},{n:'Tomate',q:200,u:'g',cat:'Verdulería'},{n:'Pepino',q:80,u:'g',cat:'Verdulería'}]},
+  {id:'d15', meal:'cena', name:'Ensalada de pepino, tomate y aguacate', kcal:260, tags:['vegano','vegetariano'], veg:['pepino','tomate','aguacate'], season:'verano', tipo:'frio',
+    ing:[{n:'Pepino',q:150,u:'g',cat:'Verdulería'},{n:'Tomate',q:150,u:'g',cat:'Verdulería'},{n:'Aguacate',q:1,u:'ud',cat:'Verdulería'}]},
+  {id:'d16', meal:'cena', name:'Salmorejo con virutas de jamón', kcal:290, tags:['cerdo'], veg:['tomate'], season:'verano', tipo:'frio',
+    ing:[{n:'Tomate',q:350,u:'g',cat:'Verdulería'},{n:'Jamón serrano sin gluten',q:40,u:'g',cat:'Carnicería'},{n:'Ajo',q:1,u:'ud',cat:'Verdulería'}]},
+  {id:'d2', meal:'cena', name:'Crema de calabacín con picatostes de maíz', kcal:260, tags:['vegano','vegetariano'], veg:['calabacin','puerro'], season:'invierno', tipo:'cuchara',
+    ing:[{n:'Calabacín',q:300,u:'g',cat:'Verdulería'},{n:'Puerro',q:1,u:'ud',cat:'Verdulería'},{n:'Pan de maíz sin gluten',q:30,u:'g',cat:'Despensa'}]},
+  {id:'d10', meal:'cena', name:'Crema de zanahoria con jengibre', kcal:230, tags:['vegano','vegetariano'], veg:['zanahoria'], season:'invierno', tipo:'cuchara',
+    ing:[{n:'Zanahoria',q:300,u:'g',cat:'Verdulería'},{n:'Jengibre fresco',q:1,u:'cdta',cat:'Verdulería'},{n:'Cebolla',q:60,u:'g',cat:'Verdulería'}]},
+  {id:'d17', meal:'cena', name:'Crema de calabaza con semillas', kcal:250, tags:['vegano','vegetariano'], veg:['calabaza'], season:'invierno', tipo:'cuchara',
+    ing:[{n:'Calabaza',q:300,u:'g',cat:'Verdulería'},{n:'Cebolla',q:60,u:'g',cat:'Verdulería'},{n:'Semillas de calabaza',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'d18', meal:'cena', name:'Sopa de verduras con pollo desmenuzado', kcal:300, tags:['pollo'], veg:['zanahoria','puerro','apio'], season:'invierno', tipo:'cuchara',
+    ing:[{n:'Pechuga de pollo',q:100,u:'g',cat:'Carnicería'},{n:'Zanahoria',q:80,u:'g',cat:'Verdulería'},{n:'Puerro',q:1,u:'ud',cat:'Verdulería'},{n:'Apio',q:50,u:'g',cat:'Verdulería'}]},
+  {id:'d4', meal:'cena', name:'Pechuga de pollo a la plancha con ensalada', kcal:330, tags:['pollo'], veg:['lechuga','tomate'], season:'todo', tipo:'frio',
+    ing:[{n:'Pechuga de pollo',q:140,u:'g',cat:'Carnicería'},{n:'Lechuga',q:80,u:'g',cat:'Verdulería'},{n:'Tomate',q:100,u:'g',cat:'Verdulería'}]},
+  {id:'d12', meal:'cena', name:'Pavo a la plancha con espárragos', kcal:300, tags:['pavo'], veg:['esparragos'], season:'todo', tipo:'plancha',
+    ing:[{n:'Pechuga de pavo',q:140,u:'g',cat:'Carnicería'},{n:'Espárragos verdes',q:150,u:'g',cat:'Verdulería'}]},
+  {id:'d19', meal:'cena', name:'Brocheta de pollo con ensalada de pepino y yogur de coco', kcal:320, tags:['pollo'], veg:['pepino'], season:'verano', tipo:'frio',
+    ing:[{n:'Pechuga de pollo',q:140,u:'g',cat:'Carnicería'},{n:'Pepino',q:100,u:'g',cat:'Verdulería'},{n:'Yogur de coco',q:80,u:'g',cat:'Frutería/Otros'}]},
+  {id:'d24', meal:'cena', name:'Carpaccio de ternera con rúcula y tomate', kcal:310, tags:['ternera'], veg:['rucula','tomate'], season:'verano', tipo:'frio',
+    ing:[{n:'Solomillo de ternera',q:120,u:'g',cat:'Carnicería'},{n:'Rúcula',q:60,u:'g',cat:'Verdulería'},{n:'Tomate cherry',q:80,u:'g',cat:'Verdulería'}]},
+  {id:'d25', meal:'cena', name:'Filete de ternera a la plancha con champiñones', kcal:340, tags:['ternera'], veg:['champinones'], season:'invierno', tipo:'plancha',
+    ing:[{n:'Solomillo de ternera',q:140,u:'g',cat:'Carnicería'},{n:'Champiñones',q:120,u:'g',cat:'Verdulería'}]},
+  {id:'d26', meal:'cena', name:'Lomo de cerdo a la plancha con ensalada de tomate', kcal:320, tags:['cerdo'], veg:['tomate','lechuga'], season:'verano', tipo:'frio',
+    ing:[{n:'Lomo de cerdo',q:140,u:'g',cat:'Carnicería'},{n:'Tomate',q:120,u:'g',cat:'Verdulería'},{n:'Lechuga',q:60,u:'g',cat:'Verdulería'}]},
+  {id:'d27', meal:'cena', name:'Solomillo de cerdo con puré de calabaza', kcal:350, tags:['cerdo'], veg:['calabaza'], season:'invierno', tipo:'plancha',
+    ing:[{n:'Solomillo de cerdo',q:150,u:'g',cat:'Carnicería'},{n:'Calabaza',q:200,u:'g',cat:'Verdulería'}]},
+  {id:'d28', meal:'cena', name:'Conejo a la plancha con ensalada verde', kcal:300, tags:['conejo'], veg:['lechuga','tomate'], season:'todo', tipo:'frio',
+    ing:[{n:'Conejo',q:160,u:'g',cat:'Carnicería'},{n:'Lechuga',q:80,u:'g',cat:'Verdulería'},{n:'Tomate',q:80,u:'g',cat:'Verdulería'}]},
+  {id:'d3', meal:'cena', name:'Salmón ahumado con aguacate y rúcula', kcal:340, tags:['salmon'], veg:['aguacate','rucula'], season:'todo', tipo:'frio',
+    ing:[{n:'Salmón ahumado',q:100,u:'g',cat:'Pescadería'},{n:'Aguacate',q:1,u:'ud',cat:'Verdulería'},{n:'Rúcula',q:60,u:'g',cat:'Verdulería'}]},
+  {id:'d20', meal:'cena', name:'Salmón a la plancha con ensalada templada de espinacas', kcal:350, tags:['salmon'], veg:['espinacas'], season:'invierno', tipo:'frio',
+    ing:[{n:'Salmón fresco',q:140,u:'g',cat:'Pescadería'},{n:'Espinacas frescas',q:100,u:'g',cat:'Verdulería'}]},
+  {id:'d8', meal:'cena', name:'Ensalada de garbanzos con atún', kcal:380, tags:['atun'], veg:['tomate'], season:'todo', tipo:'frio',
+    ing:[{n:'Garbanzos cocidos',q:150,u:'g',cat:'Despensa'},{n:'Atún en conserva (aceite oliva)',q:1,u:'lata',cat:'Despensa'},{n:'Tomate',q:100,u:'g',cat:'Verdulería'}]},
+  {id:'d21', meal:'cena', name:'Tataki de atún con ensalada verde fría', kcal:340, tags:['atun'], veg:['lechuga','pepino'], season:'verano', tipo:'frio',
+    ing:[{n:'Atún fresco',q:150,u:'g',cat:'Pescadería'},{n:'Lechuga',q:100,u:'g',cat:'Verdulería'},{n:'Pepino',q:80,u:'g',cat:'Verdulería'}]},
+  {id:'d9', meal:'cena', name:'Revuelto de gambas con calabacín', kcal:330, tags:['marisco'], veg:['calabacin'], season:'invierno', tipo:'plancha',
+    ing:[{n:'Gambas peladas',q:120,u:'g',cat:'Pescadería'},{n:'Huevos',q:2,u:'ud',cat:'Frutería/Otros'},{n:'Calabacín',q:100,u:'g',cat:'Verdulería'}]},
+  {id:'d22', meal:'cena', name:'Ensalada fría de gambas y aguacate', kcal:310, tags:['marisco'], veg:['aguacate','lechuga'], season:'verano', tipo:'frio',
+    ing:[{n:'Gambas peladas',q:150,u:'g',cat:'Pescadería'},{n:'Aguacate',q:1,u:'ud',cat:'Verdulería'},{n:'Lechuga',q:80,u:'g',cat:'Verdulería'}]},
+  {id:'d11', meal:'cena', name:'Tofu a la plancha con verduras salteadas', kcal:340, tags:['vegano','vegetariano'], veg:['pimiento','brocoli'], season:'invierno', tipo:'plancha',
+    ing:[{n:'Tofu firme',q:180,u:'g',cat:'Frutería/Otros'},{n:'Pimiento rojo',q:80,u:'g',cat:'Verdulería'},{n:'Brócoli',q:100,u:'g',cat:'Verdulería'}]},
+  {id:'d23', meal:'cena', name:'Tofu frío con ensalada de tomate y albahaca', kcal:300, tags:['vegano','vegetariano'], veg:['tomate'], season:'verano', tipo:'frio',
+    ing:[{n:'Tofu firme',q:180,u:'g',cat:'Frutería/Otros'},{n:'Tomate',q:150,u:'g',cat:'Verdulería'},{n:'Albahaca fresca',q:1,u:'manojo',cat:'Verdulería'}]},
+  {id:'c27', meal:'comida', name:'Pollo a la parrilla con ensalada griega', kcal:490, tags:['pollo'], veg:['pepino','tomate'], season:'verano', tipo:'frio',
+    ing:[{n:'Pechuga de pollo',q:170,u:'g',cat:'Carnicería'},{n:'Pepino',q:100,u:'g',cat:'Verdulería'},{n:'Tomate',q:120,u:'g',cat:'Verdulería'},{n:'Aceite de oliva',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'c28', meal:'comida', name:'Salmón teriyaki con arroz y edamame', kcal:580, tags:['salmon'], veg:[], season:'todo', tipo:'plancha',
+    ing:[{n:'Salmón fresco',q:170,u:'g',cat:'Pescadería'},{n:'Arroz blanco',q:80,u:'g',cat:'Despensa'},{n:'Salsa de soja sin gluten',q:1,u:'cda',cat:'Despensa'},{n:'Sésamo',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'c29', meal:'comida', name:'Poke bowl de atún con arroz y aguacate', kcal:520, tags:['atun'], veg:['aguacate','pepino'], season:'verano', tipo:'frio',
+    ing:[{n:'Atún fresco',q:160,u:'g',cat:'Pescadería'},{n:'Arroz blanco',q:70,u:'g',cat:'Despensa'},{n:'Aguacate',q:1,u:'ud',cat:'Verdulería'},{n:'Pepino',q:80,u:'g',cat:'Verdulería'}]},
+  {id:'c30', meal:'comida', name:'Hamburguesa de pavo con boniato al horno', kcal:510, tags:['pavo'], veg:['boniato','lechuga','tomate'], season:'todo', tipo:'plancha',
+    ing:[{n:'Pechuga de pavo',q:180,u:'g',cat:'Carnicería'},{n:'Boniato',q:200,u:'g',cat:'Verdulería'},{n:'Lechuga',q:50,u:'g',cat:'Verdulería'},{n:'Tomate',q:60,u:'g',cat:'Verdulería'}]},
+  {id:'c31', meal:'comida', name:'Fideuá de gambas y pimiento', kcal:530, tags:['marisco'], veg:['pimiento'], season:'todo', tipo:'plancha',
+    ing:[{n:'Gambas peladas',q:150,u:'g',cat:'Pescadería'},{n:'Fideos sin gluten',q:80,u:'g',cat:'Despensa'},{n:'Pimiento rojo',q:80,u:'g',cat:'Verdulería'},{n:'Tomate triturado',q:60,u:'g',cat:'Despensa'}]},
+  {id:'c32', meal:'comida', name:'Curry de pollo con arroz basmati', kcal:560, tags:['pollo'], veg:[], season:'todo', tipo:'cuchara',
+    ing:[{n:'Pechuga de pollo',q:180,u:'g',cat:'Carnicería'},{n:'Arroz blanco',q:80,u:'g',cat:'Despensa'},{n:'Leche de coco',q:100,u:'ml',cat:'Despensa'},{n:'Curry en polvo',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'c33', meal:'comida', name:'Estofado de ternera con patatas', kcal:590, tags:['ternera'], veg:['patata','zanahoria'], season:'invierno', tipo:'cuchara',
+    ing:[{n:'Solomillo de ternera',q:170,u:'g',cat:'Carnicería'},{n:'Patata',q:200,u:'g',cat:'Verdulería'},{n:'Zanahoria',q:100,u:'g',cat:'Verdulería'},{n:'Cebolla',q:60,u:'g',cat:'Verdulería'}]},
+  {id:'c34', meal:'comida', name:'Wok de pavo con verduras y sésamo', kcal:470, tags:['pavo'], veg:['pimiento','calabacin','zanahoria'], season:'todo', tipo:'plancha',
+    ing:[{n:'Pechuga de pavo',q:170,u:'g',cat:'Carnicería'},{n:'Pimiento rojo',q:80,u:'g',cat:'Verdulería'},{n:'Calabacín',q:80,u:'g',cat:'Verdulería'},{n:'Zanahoria',q:60,u:'g',cat:'Verdulería'},{n:'Sésamo',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'c35', meal:'comida', name:'Arroz negro con calamares y gambas', kcal:540, tags:['marisco'], veg:[], season:'todo', tipo:'plancha',
+    ing:[{n:'Gambas peladas',q:100,u:'g',cat:'Pescadería'},{n:'Calamares',q:100,u:'g',cat:'Pescadería'},{n:'Arroz blanco',q:80,u:'g',cat:'Despensa'},{n:'Tomate triturado',q:50,u:'g',cat:'Despensa'}]},
+  {id:'c36', meal:'comida', name:'Buddha bowl de quinoa con pollo y verduras', kcal:510, tags:['pollo'], veg:['aguacate','tomate','espinacas'], season:'verano', tipo:'frio',
+    ing:[{n:'Pechuga de pollo',q:140,u:'g',cat:'Carnicería'},{n:'Quinoa',q:70,u:'g',cat:'Despensa'},{n:'Aguacate',q:1,u:'ud',cat:'Verdulería'},{n:'Tomate cherry',q:80,u:'g',cat:'Verdulería'},{n:'Espinacas frescas',q:40,u:'g',cat:'Verdulería'}]},
+  {id:'c37', meal:'comida', name:'Cerdo agridulce con arroz y pimiento', kcal:570, tags:['cerdo'], veg:['pimiento'], season:'todo', tipo:'plancha',
+    ing:[{n:'Lomo de cerdo',q:170,u:'g',cat:'Carnicería'},{n:'Arroz blanco',q:80,u:'g',cat:'Despensa'},{n:'Pimiento rojo',q:100,u:'g',cat:'Verdulería'},{n:'Cebolla',q:60,u:'g',cat:'Verdulería'}]},
+  {id:'c38', meal:'comida', name:'Curry de garbanzos con espinacas (vegano)', kcal:460, tags:['vegano','vegetariano'], veg:['espinacas'], season:'invierno', tipo:'cuchara',
+    ing:[{n:'Garbanzos cocidos',q:200,u:'g',cat:'Despensa'},{n:'Espinacas frescas',q:120,u:'g',cat:'Verdulería'},{n:'Leche de coco',q:100,u:'ml',cat:'Despensa'},{n:'Curry en polvo',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'d29', meal:'cena', name:'Huevos al plato con pisto', kcal:340, tags:['vegetariano'], veg:['pimiento','calabacin','tomate'], season:'todo', tipo:'plancha',
+    ing:[{n:'Huevos',q:2,u:'ud',cat:'Frutería/Otros'},{n:'Calabacín',q:100,u:'g',cat:'Verdulería'},{n:'Pimiento rojo',q:80,u:'g',cat:'Verdulería'},{n:'Tomate triturado',q:100,u:'g',cat:'Despensa'}]},
+  {id:'d30', meal:'cena', name:'Ceviche de atún con aguacate y lima', kcal:310, tags:['atun'], veg:['aguacate','pepino'], season:'verano', tipo:'frio',
+    ing:[{n:'Atún fresco',q:150,u:'g',cat:'Pescadería'},{n:'Aguacate',q:1,u:'ud',cat:'Verdulería'},{n:'Pepino',q:60,u:'g',cat:'Verdulería'},{n:'Lima',q:1,u:'ud',cat:'Verdulería'}]},
+  {id:'d31', meal:'cena', name:'Gambas a la plancha con ajo y perejil', kcal:280, tags:['marisco'], veg:[], season:'todo', tipo:'plancha',
+    ing:[{n:'Gambas peladas',q:180,u:'g',cat:'Pescadería'},{n:'Ajo',q:3,u:'ud',cat:'Verdulería'},{n:'Aceite de oliva',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'d32', meal:'cena', name:'Rollitos de pavo con calabacín y queso vegano', kcal:290, tags:['pavo'], veg:['calabacin'], season:'todo', tipo:'plancha',
+    ing:[{n:'Pechuga de pavo',q:140,u:'g',cat:'Carnicería'},{n:'Calabacín',q:150,u:'g',cat:'Verdulería'}]},
+  {id:'d33', meal:'cena', name:'Sopa de pollo con jengibre y zanahoria', kcal:280, tags:['pollo'], veg:['zanahoria'], season:'invierno', tipo:'cuchara',
+    ing:[{n:'Pechuga de pollo',q:100,u:'g',cat:'Carnicería'},{n:'Zanahoria',q:100,u:'g',cat:'Verdulería'},{n:'Jengibre fresco',q:1,u:'cdta',cat:'Verdulería'},{n:'Cebolla',q:50,u:'g',cat:'Verdulería'}]},
+  {id:'d34', meal:'cena', name:'Ensalada César de pollo (sin gluten)', kcal:360, tags:['pollo'], veg:['lechuga'], season:'verano', tipo:'frio',
+    ing:[{n:'Pechuga de pollo',q:140,u:'g',cat:'Carnicería'},{n:'Lechuga',q:120,u:'g',cat:'Verdulería'},{n:'Aceite de oliva',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'d35', meal:'cena', name:'Crema de puerro y patata', kcal:240, tags:['vegano','vegetariano'], veg:['puerro','patata'], season:'invierno', tipo:'cuchara',
+    ing:[{n:'Puerro',q:2,u:'ud',cat:'Verdulería'},{n:'Patata',q:200,u:'g',cat:'Verdulería'},{n:'Aceite de oliva',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'d36', meal:'cena', name:'Salmón marinado con pepino y eneldo', kcal:330, tags:['salmon'], veg:['pepino'], season:'verano', tipo:'frio',
+    ing:[{n:'Salmón fresco',q:140,u:'g',cat:'Pescadería'},{n:'Pepino',q:120,u:'g',cat:'Verdulería'},{n:'Eneldo fresco',q:1,u:'manojo',cat:'Verdulería'}]},
+  {id:'d37', meal:'cena', name:'Ternera a la plancha con pimientos asados', kcal:350, tags:['ternera'], veg:['pimiento'], season:'todo', tipo:'plancha',
+    ing:[{n:'Solomillo de ternera',q:140,u:'g',cat:'Carnicería'},{n:'Pimiento rojo',q:120,u:'g',cat:'Verdulería'},{n:'Pimiento verde',q:100,u:'g',cat:'Verdulería'}]},
+  {id:'d38', meal:'cena', name:'Hummus con bastones de zanahoria y pepino', kcal:270, tags:['vegano','vegetariano'], veg:['zanahoria','pepino'], season:'verano', tipo:'frio',
+    ing:[{n:'Garbanzos cocidos',q:150,u:'g',cat:'Despensa'},{n:'Zanahoria',q:100,u:'g',cat:'Verdulería'},{n:'Pepino',q:100,u:'g',cat:'Verdulería'},{n:'Aceite de oliva',q:1,u:'cda',cat:'Despensa'}]},
+  {id:'d39', meal:'cena', name:'Tortilla de calabacín y pimiento', kcal:320, tags:['vegetariano'], veg:['calabacin','pimiento'], season:'todo', tipo:'plancha',
+    ing:[{n:'Huevos',q:3,u:'ud',cat:'Frutería/Otros'},{n:'Calabacín',q:120,u:'g',cat:'Verdulería'},{n:'Pimiento verde',q:80,u:'g',cat:'Verdulería'}]},
+];
+
+/* ============================================================
+   CALORÍAS POR INGREDIENTE (kcal por 100g/100ml, o por unidad si u='ud')
+   Se usa para calcular automáticamente las kcal de los platos que el
+   usuario crea él mismo, a partir de sus ingredientes y cantidades.
+   Cobertura amplia de ingredientes típicos de cocina española, no solo
+   los que ya usa el banco de recetas — así cualquier plato que el
+   usuario escriba tiene buenas probabilidades de calcularse bien.
+   ============================================================ */
+const KCAL_PER_100G = {
+  // Carnes
+  'pechuga de pollo': 165, 'pollo': 165, 'muslo de pollo': 200,
+  'pechuga de pavo': 150, 'pavo': 150,
+  'solomillo de ternera': 200, 'ternera': 200, 'filete de ternera': 200, 'carne picada de ternera': 215,
+  'lomo de cerdo': 200, 'solomillo de cerdo': 195, 'cerdo': 200, 'chorizo sin gluten': 380, 'chorizo': 380,
+  'jamón serrano sin gluten': 240, 'jamón serrano': 240, 'jamón cocido': 145, 'bacon': 400, 'panceta': 400,
+  'conejo': 175, 'cordero': 280,
+  // Pescados y marisco
+  'salmón fresco': 200, 'salmón': 200, 'salmón ahumado': 145,
+  'atún fresco': 130, 'atún': 130, 'atún en conserva (aceite oliva)': 190, 'atún en conserva': 190,
+  'merluza': 85, 'dorada': 95, 'lubina': 95, 'bacalao': 80, 'rape': 75, 'lenguado': 85,
+  'gambas peladas': 90, 'gambas': 90, 'langostinos': 95, 'calamares': 90, 'mejillones': 85, 'pulpo': 80,
+  // Huevos y lácteos sin lactosa / alternativas
+  'huevos': 155, 'huevo': 155, 'claras de huevo': 50, 'yogur de coco': 90, 'leche de almendra': 15, 'leche de avena': 45,
+  // Legumbres y soja
+  'lentejas': 115, 'garbanzos cocidos': 165, 'garbanzos': 165, 'alubias blancas cocidas': 125, 'alubias': 125,
+  'judías blancas': 125, 'tofu firme': 145, 'tofu': 145, 'edamame': 120,
+  // Cereales y féculas
+  'arroz blanco': 130, 'arroz integral': 110, 'arroz': 130, 'quinoa': 120, 'pasta sin gluten': 155, 'pasta': 155,
+  'pan de maíz sin gluten': 265, 'pan sin gluten': 265, 'pan': 265, 'patata': 80, 'boniato': 90, 'maíz dulce': 95,
+  'avena sin gluten': 375, 'avena': 375,
+  // Verduras
+  'brócoli': 35, 'espárragos verdes': 22, 'espárragos': 22, 'espinacas frescas': 23, 'espinacas': 23,
+  'calabacín': 17, 'calabaza': 26, 'zanahoria': 41, 'cebolla': 40, 'pimiento rojo': 31, 'pimiento verde': 20,
+  'pimiento': 25, 'tomate': 18, 'tomate cherry': 18, 'tomate triturado': 32, 'judías verdes': 31,
+  'champiñones': 22, 'setas': 22, 'pepino': 15, 'lechuga': 15, 'rúcula': 25, 'puerro': 61, 'apio': 16,
+  'sandía': 30, 'ajo': 149, 'jengibre fresco': 80, 'jengibre': 80, 'menta fresca': 70, 'eneldo fresco': 43,
+  'albahaca fresca': 23, 'perejil': 36, 'cilantro': 23, 'col': 25, 'coliflor': 25, 'berenjena': 25,
+  // Frutas
+  'aguacate': 160, 'mango': 60, 'lima': 30, 'limón': 29, 'manzana': 52, 'plátano': 89, 'naranja': 47, 'pera': 57,
+  // Despensa / grasas / condimentos
+  'aceite de oliva': 884, 'sésamo': 570, 'salsa de soja sin gluten': 60, 'salsa de soja': 60,
+  'comino molido': 375, 'curry en polvo': 325, 'pimentón': 280, 'semillas de calabaza': 560,
+  'frutos secos': 600, 'nueces': 650, 'almendras': 580,
+};
+// kcal por unidad concreta (en vez de por 100g), para ingredientes que casi siempre se cuentan por pieza
+const KCAL_PER_UNIT = {
+  'huevos':70, 'huevo':70, 'limón':20, 'lima':15, 'aguacate':240, 'tomate':22, 'tomate cherry':5,
+  'mango':95, 'manzana':80, 'plátano':105, 'naranja':62, 'pera':100,
+};
+// kcal por cucharada/cucharadita (no por 100g, ya que rara vez se pesan así)
+const KCAL_PER_SPOON = {
+  cda: { 'aceite de oliva':120, 'sésamo':50, 'salsa de soja sin gluten':10, 'salsa de soja':10, 'curry en polvo':20 },
+  cdta:{ 'comino molido':8, 'jengibre fresco':5, 'jengibre':5, 'curry en polvo':7 },
+};
+
+function normalizeIngName(name){
+  return name.toLowerCase().trim();
+}
+
+// Busca la mejor coincidencia en la tabla de calorías para un nombre de ingrediente
+// (coincidencia exacta primero, luego por inclusión parcial, para tolerar variantes como
+// "Pechuga de pollo fileteada" o "Tomates maduros").
+function lookupKcalPer100g(name){
+  const key = normalizeIngName(name);
+  if(KCAL_PER_100G[key] !== undefined) return KCAL_PER_100G[key];
+  // Coincidencia parcial: el ingrediente del usuario contiene una clave conocida, o viceversa
+  let bestMatch = null, bestLen = 0;
+  for(const k in KCAL_PER_100G){
+    if((key.includes(k) || k.includes(key)) && k.length > bestLen){
+      bestMatch = k; bestLen = k.length;
+    }
+  }
+  return bestMatch ? KCAL_PER_100G[bestMatch] : null;
+}
+function lookupKcalPerUnit(name){
+  const key = normalizeIngName(name);
+  if(KCAL_PER_UNIT[key] !== undefined) return KCAL_PER_UNIT[key];
+  let bestMatch = null, bestLen = 0;
+  for(const k in KCAL_PER_UNIT){
+    if((key.includes(k) || k.includes(key)) && k.length > bestLen){
+      bestMatch = k; bestLen = k.length;
+    }
+  }
+  return bestMatch ? KCAL_PER_UNIT[bestMatch] : null;
+}
+function lookupKcalPerSpoon(name, unit){
+  const table = KCAL_PER_SPOON[unit];
+  if(!table) return null;
+  const key = normalizeIngName(name);
+  if(table[key] !== undefined) return table[key];
+  let bestMatch = null, bestLen = 0;
+  for(const k in table){
+    if((key.includes(k) || k.includes(key)) && k.length > bestLen){
+      bestMatch = k; bestLen = k.length;
+    }
+  }
+  return bestMatch ? table[bestMatch] : null;
+}
+
+// Calcula las kcal totales de un ingrediente según su unidad. Si no se conoce el
+// ingrediente, asume un valor medio razonable (60 kcal/100g) en vez de fallar o devolver 0,
+// para que el plato nunca quede con "0 kcal" por un ingrediente raro o mal escrito.
+const FALLBACK_KCAL_PER_100G = 60;
+function estimateIngredientKcal(ing){
+  const { n, q, u } = ing;
+  if(u === 'g' || u === 'ml'){
+    const per100 = lookupKcalPer100g(n);
+    return (per100 !== null ? per100 : FALLBACK_KCAL_PER_100G) * (q/100);
+  }
+  if(u === 'kg' || u === 'l'){
+    const per100 = lookupKcalPer100g(n);
+    return (per100 !== null ? per100 : FALLBACK_KCAL_PER_100G) * (q*10);
+  }
+  if(u === 'ud'){
+    const perUnit = lookupKcalPerUnit(n);
+    if(perUnit !== null) return perUnit * q;
+    // Si no hay dato por unidad, intentar por 100g asumiendo ~100g por unidad como aproximación
+    const per100 = lookupKcalPer100g(n);
+    return (per100 !== null ? per100 : FALLBACK_KCAL_PER_100G) * q;
+  }
+  if(u === 'cda' || u === 'cdta'){
+    const perSpoon = lookupKcalPerSpoon(n, u);
+    if(perSpoon !== null) return perSpoon * q;
+    return (u==='cda' ? 15 : 5) * q; // aproximación genérica si no se conoce el ingrediente
+  }
+  if(u === 'lata'){
+    const per100 = lookupKcalPer100g(n);
+    return (per100 !== null ? per100 : FALLBACK_KCAL_PER_100G) * 1.0 * q; // asumimos ~100g de contenido neto por lata
+  }
+  if(u === 'manojo'){
+    return 8 * q; // un manojo de hierba fresca apenas aporta calorías relevantes
+  }
+  return FALLBACK_KCAL_PER_100G * q;
+}
+
+function estimateRecipeKcal(ingredients){
+  const total = ingredients.reduce((sum, ing) => sum + estimateIngredientKcal(ing), 0);
+  return Math.round(total);
+}
+
+/* ============================================================
+   ESTADO Y PERSISTENCIA
+   ============================================================ */
+const STORAGE_KEY = 'tumenu_state_v1';
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+let state = loadState() || {
+  profile: null,        // {goal, sex, activity, age, weight, height, restrictions[], dislikes}
+  monthAssignments: {},  // {"2026-06": {"2026-06-01": {comida:'c1', cena:'d2'}, ...}}
+  currentMonthKey: null,
+  checkedItems: {},     // {"weekKey:itemName": true}
+  customRecipes: [],    // recetas que el propio usuario ha creado al cambiar un plato
+  monthStyles: {}       // {"2026-06": "frio"|"cuchara"|"equilibrado"} preferencia de estilo por mes
+};
+// Migración suave: si el estado guardado es de una versión anterior sin customRecipes, lo añadimos
+if(!state.customRecipes) state.customRecipes = [];
+if(!state.monthStyles) state.monthStyles = {};
+// Migración: household numérico → members array
+if(state.profile && state.profile.household && !state.profile.members){
+  state.profile.members = [];
+  delete state.profile.household;
+}
+if(state.profile && !state.profile.members) state.profile.members = [];
+// Migración: el campo antiguo "veggies" (positivo) se sustituye por "vegExclude" (negativo)
+if(state.profile && state.profile.veggies && !state.profile.vegExclude){
+  delete state.profile.veggies;
+  state.profile.vegExclude = [];
+}
+
+/* ============================================================
+   CÁLCULO DE CALORÍAS OBJETIVO (Mifflin-St Jeor + ajuste objetivo)
+   ============================================================ */
+function calcTargetKcal(p){
+  if(!p.age || !p.weight || !p.height) return 1800;
+  let bmr;
+  if(p.sex === 'hombre'){
+    bmr = 10*p.weight + 6.25*p.height - 5*p.age + 5;
+  } else {
+    bmr = 10*p.weight + 6.25*p.height - 5*p.age - 161;
+  }
+  const activityFactor = {baja:1.2, media:1.45, alta:1.75}[p.activity] || 1.3;
+  let tdee = bmr * activityFactor;
+  if(p.goal === 'perder') tdee -= 450;
+  if(p.goal === 'ganar') tdee += 350;
+  return Math.round(tdee/10)*10;
+}
+
+/* ============================================================
+   MIEMBROS DEL HOGAR — cálculo de multiplicador de porciones
+   ============================================================ */
+function getPortionMultiplier(){
+  const p = state.profile;
+  if(!p) return 1;
+  const members = p.members || [];
+  if(!members.length) return 1;
+  const primaryKcal = calcTargetKcal(p);
+  if(!primaryKcal || primaryKcal <= 0) return 1 + members.length;
+  let total = 1; // factor 1.0 para el usuario principal
+  members.forEach(m => {
+    const mKcal = calcTargetKcal(m);
+    total += mKcal / primaryKcal;
+  });
+  return Math.round(total * 100) / 100;
+}
+
+function getHouseholdSummary(){
+  const p = state.profile;
+  if(!p) return '';
+  const members = p.members || [];
+  const primaryKcal = calcTargetKcal(p);
+  const parts = [`Tú (${primaryKcal} kcal)`];
+  members.forEach(m => {
+    parts.push(`${m.name || 'Persona'} (${calcTargetKcal(m)} kcal)`);
+  });
+  return parts.join(' + ');
+}
+
+// UI temporal para el formulario de añadir miembros (reutilizable en onboarding y ajustes)
+let tempMembers = []; // copia temporal de los miembros mientras se edita el formulario
+
+function renderMembersList(containerId){
+  const el = document.getElementById(containerId);
+  if(!el) return;
+  el.innerHTML = tempMembers.map((m, i) => `
+    <div class="member-card">
+      <div class="member-info">
+        <strong>${m.name || 'Sin nombre'}</strong>
+        <div class="member-meta">${{perder:'Perder peso',mantener:'Mantener',ganar:'Ganar músculo'}[m.goal]||''} · ${calcTargetKcal(m)} kcal/día</div>
+      </div>
+      <button class="member-remove" data-remove-member="${i}" aria-label="Quitar">✕</button>
+    </div>
+  `).join('');
+  el.querySelectorAll('[data-remove-member]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      tempMembers.splice(parseInt(btn.dataset.removeMember), 1);
+      renderMembersList(containerId);
+    });
+  });
+}
+
+function showAddMemberForm(containerId, btnId){
+  const container = document.getElementById(containerId);
+  // Evitar múltiples formularios abiertos
+  if(container.querySelector('.member-form')) return;
+  const formHtml = `
+    <div class="member-form">
+      <div><label>Nombre</label><input type="text" id="mf_name" placeholder="ej. Carlos"></div>
+      <div class="row2">
+        <div><label>Objetivo</label><div class="choice-group" id="mf_goal">
+          <div class="choice" data-val="perder">Perder peso</div>
+          <div class="choice" data-val="mantener">Mantener</div>
+          <div class="choice" data-val="ganar">Ganar músculo</div>
+        </div></div>
+        <div><label>Sexo</label><div class="choice-group" id="mf_sex">
+          <div class="choice" data-val="mujer">Mujer</div>
+          <div class="choice" data-val="hombre">Hombre</div>
+        </div></div>
+      </div>
+      <div><label>Actividad</label><div class="choice-group" id="mf_activity">
+        <div class="choice" data-val="baja">Baja</div>
+        <div class="choice" data-val="media">Media</div>
+        <div class="choice" data-val="alta">Alta</div>
+      </div></div>
+      <div class="row3">
+        <div><label>Edad</label><input type="number" id="mf_age" min="14" max="100"></div>
+        <div><label>Peso (kg)</label><input type="number" id="mf_weight" min="30" max="250"></div>
+        <div><label>Altura (cm)</label><input type="number" id="mf_height" min="120" max="220"></div>
+      </div>
+      <div class="member-form-actions">
+        <button class="btn btn-ghost btn-sm" id="mf_cancel">Cancelar</button>
+        <button class="btn btn-primary btn-sm" id="mf_save">Añadir</button>
+      </div>
+    </div>
+  `;
+  container.insertAdjacentHTML('beforeend', formHtml);
+
+  setupChoiceGroup(document.getElementById('mf_goal'), false);
+  setupChoiceGroup(document.getElementById('mf_sex'), false);
+  setupChoiceGroup(document.getElementById('mf_activity'), false);
+
+  document.getElementById('mf_cancel').addEventListener('click', () => {
+    container.querySelector('.member-form').remove();
+  });
+  document.getElementById('mf_save').addEventListener('click', () => {
+    const name = document.getElementById('mf_name').value.trim();
+    const goal = getSelectedSingle(document.getElementById('mf_goal'));
+    const sex = getSelectedSingle(document.getElementById('mf_sex'));
+    const activity = getSelectedSingle(document.getElementById('mf_activity'));
+    const age = parseInt(document.getElementById('mf_age').value);
+    const weight = parseFloat(document.getElementById('mf_weight').value);
+    const height = parseFloat(document.getElementById('mf_height').value);
+    if(!name || !goal || !sex || !activity || !age || !weight || !height){
+      alert('Completa todos los campos de la persona.');
+      return;
+    }
+    tempMembers.push({name, goal, sex, activity, age, weight, height});
+    container.querySelector('.member-form').remove();
+    renderMembersList(containerId);
+  });
+}
+
+/* ============================================================
+   PROTEÍNAS — catálogo para selección positiva (qué SÍ comes)
+   Esto evita el problema de "no me gusta el pescado" -> te deja sin
+   salmón también. El usuario marca exactamente qué proteínas come.
+   ============================================================ */
+const PROTEIN_OPTIONS = [
+  {val:'pollo', label:'Pollo'},
+  {val:'pavo', label:'Pavo'},
+  {val:'ternera', label:'Ternera'},
+  {val:'cerdo', label:'Cerdo / embutido'},
+  {val:'conejo', label:'Conejo'},
+  {val:'salmon', label:'Salmón'},
+  {val:'atun', label:'Atún'},
+  {val:'marisco', label:'Marisco / gambas'},
+];
+
+/* ============================================================
+   VERDURAS — catálogo para EXCLUSIÓN (marca las que NO quieres).
+   Si un plato lleva cualquier verdura que el usuario haya excluido,
+   se descarta del menú. Si no excluyes ninguna, todo vale.
+   ============================================================ */
+const VEG_OPTIONS = [
+  {val:'tomate', label:'Tomate'},
+  {val:'pimiento', label:'Pimiento'},
+  {val:'calabacin', label:'Calabacín'},
+  {val:'calabaza', label:'Calabaza'},
+  {val:'zanahoria', label:'Zanahoria'},
+  {val:'brocoli', label:'Brócoli'},
+  {val:'espinacas', label:'Espinacas'},
+  {val:'champinones', label:'Champiñones'},
+  {val:'pepino', label:'Pepino'},
+  {val:'aguacate', label:'Aguacate'},
+  {val:'lechuga', label:'Lechuga / rúcula'},
+  {val:'esparragos', label:'Espárragos'},
+  {val:'patata', label:'Patata / boniato'},
+  {val:'puerro', label:'Puerro'},
+  {val:'apio', label:'Apio'},
+  {val:'judias_verdes', label:'Judías verdes'},
+  {val:'maiz', label:'Maíz'},
+  {val:'sandia', label:'Sandía'},
+];
+
+/* ============================================================
+   ESTACIONALIDAD — qué mes cae en qué estación (hemisferio norte)
+   ============================================================ */
+/* ============================================================
+   MAPA INGREDIENTE → CATEGORÍA DE VERDURA (para exclusión suave)
+   Permite saber a qué categoría de verdura pertenece cada ingrediente
+   concreto, para poder excluirlo de la lista de la compra sin
+   eliminar la receta entera.
+   ============================================================ */
+const ING_TO_VEG = {
+  'brócoli':'brocoli', 'boniato':'patata', 'espárragos verdes':'esparragos', 'espárragos':'esparragos',
+  'espinacas frescas':'espinacas', 'espinacas':'espinacas', 'calabacín':'calabacin',
+  'calabaza':'calabaza', 'zanahoria':'zanahoria', 'cebolla':'cebolla',
+  'pimiento rojo':'pimiento', 'pimiento verde':'pimiento', 'pimiento':'pimiento',
+  'tomate':'tomate', 'tomate cherry':'tomate', 'tomate triturado':'tomate',
+  'patata':'patata', 'judías verdes':'judias_verdes', 'champiñones':'champinones',
+  'pepino':'pepino', 'aguacate':'aguacate', 'rúcula':'lechuga', 'lechuga':'lechuga',
+  'puerro':'puerro', 'apio':'apio', 'sandía':'sandia', 'maíz dulce':'maiz',
+  'maíz':'maiz', 'menta fresca':'menta', 'eneldo fresco':'eneldo',
+  'albahaca fresca':'albahaca', 'jengibre fresco':'jengibre',
+};
+
+function isIngredientExcluded(ingName){
+  const vegExclude = (state.profile && state.profile.vegExclude) || [];
+  if(!vegExclude.length) return false;
+  const key = ingName.toLowerCase().trim();
+  const vegCat = ING_TO_VEG[key];
+  return vegCat ? vegExclude.includes(vegCat) : false;
+}
+
+function getExcludedVegLabels(recipe){
+  const vegExclude = (state.profile && state.profile.vegExclude) || [];
+  if(!vegExclude.length || !recipe.veg) return [];
+  const labels = [];
+  recipe.veg.forEach(v => {
+    if(vegExclude.includes(v)){
+      const opt = VEG_OPTIONS.find(o => o.val === v);
+      if(opt) labels.push(opt.label);
+    }
+  });
+  return labels;
+}
+
+function getSeasonForMonth(month){ // month: 0-11
+  // Verano amplio: junio a septiembre (calor fuerte en España)
+  if(month >= 5 && month <= 8) return 'verano';
+  // Invierno/resto del año: el resto de meses
+  return 'invierno';
+}
+
+/* ============================================================
+   FILTRADO DE RECETAS según proteínas, verduras, dieta, disgustos y estación
+   Nota: TODAS las recetas del banco ya son sin gluten y sin lactosa de base.
+   ============================================================ */
+function recipeAllowed(r, profile, season){
+  const restr = profile.restrictions || [];
+  if(restr.includes('vegano') && !r.tags.includes('vegano')) return false;
+  if(restr.includes('vegetariano') && !r.tags.includes('vegetariano') && !r.tags.includes('vegano')) return false;
+
+  // Filtro de proteínas: si el plato lleva una proteína animal concreta
+  // (pollo, pavo, ternera, cerdo, conejo, salmón, atún, marisco) y el usuario
+  // no la ha marcado como "sí come", se descarta. Los platos vegetarianos/veganos
+  // no llevan estas etiquetas, así que no se ven afectados por este filtro.
+  const proteinTags = PROTEIN_OPTIONS.map(p=>p.val);
+  const recipeProteins = r.tags.filter(t => proteinTags.includes(t));
+  if(recipeProteins.length){
+    const allowedProteins = profile.proteins || [];
+    const hasAllowedProtein = recipeProteins.some(p => allowedProteins.includes(p));
+    if(!hasAllowedProtein) return false;
+  }
+
+  // Filtro de verduras: EXCLUSIÓN SUAVE. No descartamos la receta entera;
+  // solo quitamos el ingrediente excluido de la lista de la compra y lo indicamos
+  // en la vista de detalle. Así, "Ensalada de pollo con maíz" sigue disponible
+  // pero sin maíz en la lista. (La exclusión real se aplica en renderShoppingGrid
+  // y en el detalle del día mediante isIngredientExcluded().)
+  // No se bloquea nada aquí.
+
+  if(profile.dislikes){
+    const dislikeWords = profile.dislikes.toLowerCase().split(',').map(s=>s.trim()).filter(Boolean);
+    const text = (r.name + ' ' + r.ing.map(i=>i.n).join(' ')).toLowerCase();
+    for(const w of dislikeWords){
+      if(w && text.includes(w)) return false;
+    }
+  }
+
+  // Filtro de estación: si se pasa un mes/estación, excluir platos que no casen
+  // (p.ej. cremas calientes en verano, platos fríos pensados solo para verano en invierno)
+  if(season && r.season !== 'todo' && r.season !== season) return false;
+
+  return true;
+}
+
+function getCandidates(meal, profile, season){
+  const all = getAllRecipes();
+  // Primer intento: respetando estación
+  let list = all.filter(r => r.meal === meal && recipeAllowed(r, profile, season));
+  if(list.length) return list;
+  // Fallback 1: ignorar estación pero respetar proteínas/dieta/disgustos
+  list = all.filter(r => r.meal === meal && recipeAllowed(r, profile, null));
+  if(list.length) return list;
+  // Fallback 2: pool completo del tipo de comida (evita que la app se quede sin opciones)
+  return all.filter(r=>r.meal===meal);
+}
+
+/* ============================================================
+   GENERACIÓN DE MENÚ MENSUAL
+   ============================================================ */
+function pad(n){ return n<10 ? '0'+n : ''+n; }
+function dateKey(y,m,d){ return `${y}-${pad(m+1)}-${pad(d)}`; }
+function monthKey(y,m){ return `${y}-${pad(m+1)}`; }
+
+function generateMonth(year, month, profile){
+  const mKey = monthKey(year, month);
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const season = getSeasonForMonth(month);
+  const style = state.monthStyles[mKey] || 'equilibrado';
+  const comidaPool = buildWeightedPool(getCandidates('comida', profile, season), style);
+  const cenaPool = buildWeightedPool(getCandidates('cena', profile, season), style);
+
+  // evitar repetir el mismo plato 2 días seguidos
+  let lastComida = null, lastCena = null;
+  const days = {};
+  for(let d=1; d<=daysInMonth; d++){
+    let comida = comidaPool[Math.floor(Math.random()*comidaPool.length)];
+    let tries=0;
+    while(comida.id===lastComida && tries<5){ comida = comidaPool[Math.floor(Math.random()*comidaPool.length)]; tries++; }
+    let cena = cenaPool[Math.floor(Math.random()*cenaPool.length)];
+    tries=0;
+    while(cena.id===lastCena && tries<5){ cena = cenaPool[Math.floor(Math.random()*cenaPool.length)]; tries++; }
+    lastComida = comida.id; lastCena = cena.id;
+    days[dateKey(year,month,d)] = {comida: comida.id, cena: cena.id};
+  }
+  state.monthAssignments[mKey] = days;
+  saveState();
+}
+
+// Crea un pool ponderado: si el usuario quiere "más ensaladas" (frio) o "más platos de
+// cuchara" (cuchara), las recetas de ese tipo aparecen 4x más en el pool, haciendo que
+// el generador aleatorio las elija con mucha más frecuencia sin eliminar las demás del todo.
+function buildWeightedPool(candidates, style){
+  if(style === 'equilibrado') return candidates;
+  const pool = [];
+  candidates.forEach(r => {
+    const weight = (r.tipo === style) ? 4 : 1;
+    for(let i=0; i<weight; i++) pool.push(r);
+  });
+  return pool.length ? pool : candidates;
+}
+
+function ensureMonthExists(year, month){
+  const mKey = monthKey(year, month);
+  if(!state.monthAssignments[mKey]){
+    generateMonth(year, month, state.profile);
+  }
+}
+
+function getRecipe(id){
+  return RECIPES.find(r=>r.id===id) || (state.customRecipes||[]).find(r=>r.id===id);
+}
+function getAllRecipes(){
+  return [...RECIPES, ...(state.customRecipes||[])];
+}
+
+/* ============================================================
+   UI: navegación de pestañas
+   ============================================================ */
+const views = {
+  onboard: document.getElementById('onboardView'),
+  menu: document.getElementById('menuView'),
+  shop: document.getElementById('shopView'),
+  settings: document.getElementById('settingsView'),
+};
+function showView(name){
+  Object.values(views).forEach(v=>v.classList.remove('active'));
+  views[name].classList.add('active');
+  document.querySelectorAll('#mainTabs .tab-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.view===name);
+  });
+}
+document.querySelectorAll('#mainTabs .tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const v = btn.dataset.view;
+    showView(v);
+    if(v==='shop') renderShoppingView();
+    if(v==='settings') fillSettingsForm();
+  });
+});
+
+/* ============================================================
+   ONBOARDING — choice groups (single select por grupo, multi para restricciones)
+   ============================================================ */
+function setupChoiceGroup(groupEl, multi){
+  groupEl.addEventListener('click', (e)=>{
+    const chip = e.target.closest('.choice');
+    if(!chip) return;
+    if(multi){
+      chip.classList.toggle('selected');
+    } else {
+      [...groupEl.children].forEach(c=>c.classList.remove('selected'));
+      chip.classList.add('selected');
+    }
+  });
+}
+setupChoiceGroup(document.getElementById('goalGroup'), false);
+setupChoiceGroup(document.getElementById('sexGroup'), false);
+setupChoiceGroup(document.getElementById('activityGroup'), false);
+setupChoiceGroup(document.getElementById('restrictionGroup'), true);
+setupChoiceGroup(document.getElementById('proteinGroup'), true);
+setupChoiceGroup(document.getElementById('vegGroup'), true);
+
+function getSelected(groupEl){
+  return [...groupEl.querySelectorAll('.choice.selected')].map(c=>c.dataset.val);
+}
+function getSelectedSingle(groupEl){
+  const sel = getSelected(groupEl);
+  return sel.length ? sel[0] : null;
+}
+
+// Preselect sin gluten / sin lactosa por defecto según lo que ya nos dijo el usuario
+document.querySelector('#restrictionGroup .choice[data-val="sin_gluten"]').classList.add('selected');
+document.querySelector('#restrictionGroup .choice[data-val="sin_lactosa"]').classList.add('selected');
+document.querySelector('#goalGroup .choice[data-val="perder"]').classList.add('selected');
+// Preselect proteínas: todas las carnes + salmón, atún y marisco de pescado (sin merluza/dorada/etc.)
+['pollo','pavo','ternera','cerdo','conejo','salmon','atun','marisco'].forEach(p=>{
+  document.querySelector(`#proteinGroup .choice[data-val="${p}"]`).classList.add('selected');
+});
+
+// Miembros del hogar en onboarding
+tempMembers = [];
+document.getElementById('addMemberOnboard').addEventListener('click', ()=>{
+  showAddMemberForm('membersListOnboard', 'addMemberOnboard');
+});
+
+document.getElementById('generateBtn').addEventListener('click', ()=>{
+  const goal = getSelectedSingle(document.getElementById('goalGroup'));
+  const sex = getSelectedSingle(document.getElementById('sexGroup'));
+  const activity = getSelectedSingle(document.getElementById('activityGroup'));
+  const age = parseInt(document.getElementById('ageInput').value);
+  const weight = parseFloat(document.getElementById('weightInput').value);
+  const height = parseFloat(document.getElementById('heightInput').value);
+  const members = [...tempMembers];
+  const restrictions = getSelected(document.getElementById('restrictionGroup'));
+  const proteins = getSelected(document.getElementById('proteinGroup'));
+  const vegExclude = getSelected(document.getElementById('vegGroup'));
+  const dislikes = document.getElementById('dislikesInput').value.trim();
+
+  if(!goal || !sex || !activity || !age || !weight || !height){
+    alert('Por favor completa todos los campos para poder calcular tu menú.');
+    return;
+  }
+  if(!restrictions.includes('vegano') && !restrictions.includes('vegetariano') && proteins.length===0){
+    alert('Marca al menos una proteína (o elige vegetariano/vegano arriba) para poder generar tu menú.');
+    return;
+  }
+
+  state.profile = {goal, sex, activity, age, weight, height, members, restrictions, proteins, vegExclude, dislikes};
+  const now = new Date();
+  state.currentMonthKey = monthKey(now.getFullYear(), now.getMonth());
+  generateMonth(now.getFullYear(), now.getMonth(), state.profile);
+  saveState();
+
+  document.getElementById('mainTabs').style.display = 'flex';
+  showView('menu');
+  renderMenuView(now.getFullYear(), now.getMonth());
+});
+
+/* ============================================================
+   MENU VIEW (calendario)
+   ============================================================ */
+let viewYear, viewMonth;
+let currentPeriod = 'month'; // 'month' | 'week'
+let weekRefDate = new Date(); // fecha de referencia para saber qué semana mostrar en modo semana
+const MONTH_NAMES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DOW = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const DOW_FULL = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+
+function getMondayOfWeek(date){
+  const d = new Date(date);
+  const dow = (d.getDay() + 6) % 7; // lunes=0
+  d.setDate(d.getDate() - dow);
+  d.setHours(0,0,0,0);
+  return d;
+}
+
+function renderMenuView(year, month){
+  viewYear = year; viewMonth = month;
+  ensureMonthExists(year, month);
+
+  const targetKcal = calcTargetKcal(state.profile);
+  document.getElementById('kcalBadge').textContent = `~${targetKcal} kcal/día objetivo`;
+
+  // Sincronizar selector de estilo con el mes actual
+  const mKey = monthKey(year, month);
+  const currentStyle = state.monthStyles[mKey] || 'equilibrado';
+  document.querySelectorAll('#styleSelector .style-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.style === currentStyle);
+  });
+
+  if(currentPeriod === 'month'){
+    document.getElementById('monthLabel').textContent = `${MONTH_NAMES[month]} ${year}`;
+    document.getElementById('calGrid').style.display = 'grid';
+    document.getElementById('weekView').style.display = 'none';
+    renderMonthGrid(year, month);
+  } else {
+    document.getElementById('calGrid').style.display = 'none';
+    document.getElementById('weekView').style.display = 'flex';
+    renderWeekGrid(weekRefDate);
+  }
+}
+
+function renderMonthGrid(year, month){
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  DOW.forEach(d=>{
+    const el = document.createElement('div');
+    el.className = 'cal-dow';
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  const firstDow = (new Date(year, month, 1).getDay() + 6) % 7; // lunes=0
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const todayKey = dateKey(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+
+  for(let i=0;i<firstDow;i++){
+    const el = document.createElement('div');
+    el.className = 'cal-cell empty';
+    grid.appendChild(el);
+  }
+
+  const mKey = monthKey(year, month);
+  const assignments = state.monthAssignments[mKey];
+
+  for(let d=1; d<=daysInMonth; d++){
+    const dKey = dateKey(year, month, d);
+    const day = assignments[dKey];
+    const comida = getRecipe(day.comida);
+    const cena = getRecipe(day.cena);
+    const isToday = dKey === todayKey;
+
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell' + (isToday ? ' today' : '');
+    cell.tabIndex = 0;
+    cell.setAttribute('role','button');
+    cell.setAttribute('aria-label', `Ver menú del día ${d}`);
+    cell.dataset.dkey = dKey;
+    cell.draggable = true;
+    cell.innerHTML = `
+      <span class="cal-daynum${isToday?' today-num':''}">${d}</span>
+      <div class="cal-meal"><b>Comida</b><span class="dish">${comida.name}</span></div>
+      <div class="cal-meal"><b>Cena</b><span class="dish">${cena.name}</span></div>
+    `;
+    attachDayInteractions(cell, dKey, ()=>renderMenuView(viewYear, viewMonth));
+    grid.appendChild(cell);
+  }
+}
+
+function renderWeekGrid(refDate){
+  const monday = getMondayOfWeek(refDate);
+  const weekDates = [];
+  for(let i=0;i<7;i++){
+    const d = new Date(monday);
+    d.setDate(monday.getDate()+i);
+    weekDates.push(d);
+  }
+  const first = weekDates[0], last = weekDates[6];
+  const sameMonth = first.getMonth() === last.getMonth();
+  document.getElementById('monthLabel').textContent = sameMonth
+    ? `${first.getDate()}–${last.getDate()} de ${MONTH_NAMES[first.getMonth()]} ${first.getFullYear()}`
+    : `${first.getDate()} ${MONTH_NAMES[first.getMonth()]} – ${last.getDate()} ${MONTH_NAMES[last.getMonth()]} ${last.getFullYear()}`;
+
+  const todayKey = dateKey(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+  const container = document.getElementById('weekView');
+  container.innerHTML = '';
+
+  weekDates.forEach((d, i)=>{
+    const y = d.getFullYear(), m = d.getMonth();
+    ensureMonthExists(y, m);
+    const dKey = dateKey(y, m, d.getDate());
+    const mKey = monthKey(y, m);
+    const day = state.monthAssignments[mKey][dKey];
+    const comida = getRecipe(day.comida);
+    const cena = getRecipe(day.cena);
+    const isToday = dKey === todayKey;
+
+    const row = document.createElement('div');
+    row.className = 'week-day-row' + (isToday ? ' today' : '');
+    row.tabIndex = 0;
+    row.setAttribute('role','button');
+    row.setAttribute('aria-label', `Ver menú del ${DOW_FULL[i]}`);
+    row.dataset.dkey = dKey;
+    row.draggable = true;
+    row.innerHTML = `
+      <div class="week-day-label">
+        <span class="dow">${DOW_FULL[i]}</span>
+        <span class="num${isToday?' today-num':''}">${d.getDate()}</span>
+      </div>
+      <div class="week-meal-col">
+        <span class="meal-tag">Comida</span>
+        <span class="dish">${comida.name}</span>
+        <span class="kcal-sm">${comida.kcal} kcal</span>
+      </div>
+      <div class="week-meal-col">
+        <span class="meal-tag">Cena</span>
+        <span class="dish">${cena.name}</span>
+        <span class="kcal-sm">${cena.kcal} kcal</span>
+      </div>
+    `;
+    attachDayInteractions(row, dKey, ()=>renderMenuView(viewYear, viewMonth));
+    container.appendChild(row);
+  });
+}
+
+/* ---------- Toggle Mes / Semana ---------- */
+document.getElementById('periodToggle').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.tab-btn');
+  if(!btn) return;
+  currentPeriod = btn.dataset.period;
+  document.querySelectorAll('#periodToggle .tab-btn').forEach(b=>b.classList.toggle('active', b===btn));
+  if(currentPeriod === 'week'){
+    // Al cambiar a semana, partimos de la semana que contiene el día actualmente "viewYear/viewMonth" (día 1) o hoy si es el mes actual
+    const now = new Date();
+    if(now.getFullYear()===viewYear && now.getMonth()===viewMonth){
+      weekRefDate = now;
+    } else {
+      weekRefDate = new Date(viewYear, viewMonth, 1);
+    }
+  }
+  renderMenuView(viewYear, viewMonth);
+});
+
+/* ---------- Selector de estilo del mes ---------- */
+document.getElementById('styleSelector').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.style-btn');
+  if(!btn) return;
+  const style = btn.dataset.style;
+  const mKey = monthKey(viewYear, viewMonth);
+  state.monthStyles[mKey] = style;
+  // Regenerar el mes con el nuevo estilo
+  generateMonth(viewYear, viewMonth, state.profile);
+  saveState();
+  renderMenuView(viewYear, viewMonth);
+});
+
+document.getElementById('prevMonth').addEventListener('click', ()=>{
+  if(currentPeriod === 'month'){
+    let y=viewYear, m=viewMonth-1;
+    if(m<0){m=11;y--;}
+    renderMenuView(y,m);
+  } else {
+    weekRefDate = new Date(weekRefDate);
+    weekRefDate.setDate(weekRefDate.getDate()-7);
+    // Mantener viewYear/viewMonth sincronizados con la semana mostrada (para que la lista de la compra y el resto cuadren)
+    viewYear = weekRefDate.getFullYear(); viewMonth = weekRefDate.getMonth();
+    renderMenuView(viewYear, viewMonth);
+  }
+});
+document.getElementById('nextMonth').addEventListener('click', ()=>{
+  if(currentPeriod === 'month'){
+    let y=viewYear, m=viewMonth+1;
+    if(m>11){m=0;y++;}
+    renderMenuView(y,m);
+  } else {
+    weekRefDate = new Date(weekRefDate);
+    weekRefDate.setDate(weekRefDate.getDate()+7);
+    viewYear = weekRefDate.getFullYear(); viewMonth = weekRefDate.getMonth();
+    renderMenuView(viewYear, viewMonth);
+  }
+});
+
+/* ============================================================
+   DRAG & DROP — intercambiar el menú de dos días arrastrando
+   Funciona igual en la vista mensual (celdas) y semanal (filas).
+   Al soltar un día sobre otro, se intercambian comida+cena completos
+   de esos dos días (no se pierde nada, solo cambian de sitio).
+   ============================================================ */
+let dragSourceKey = null;
+
+function swapDays(dKeyA, dKeyB){
+  if(dKeyA === dKeyB) return;
+  const mKeyA = dKeyA.slice(0,7), mKeyB = dKeyB.slice(0,7);
+  // Asegurar que ambos meses existen en el estado (por si se arrastra entre meses distintos en el futuro)
+  if(!state.monthAssignments[mKeyA] || !state.monthAssignments[mKeyB]) return;
+  const dayA = state.monthAssignments[mKeyA][dKeyA];
+  const dayB = state.monthAssignments[mKeyB][dKeyB];
+  if(!dayA || !dayB) return;
+  state.monthAssignments[mKeyA][dKeyA] = {comida: dayB.comida, cena: dayB.cena};
+  state.monthAssignments[mKeyB][dKeyB] = {comida: dayA.comida, cena: dayA.cena};
+  saveState();
+}
+
+function attachDayInteractions(el, dKey, onChange){
+  // Click abre el panel de detalle (salvo que hayamos hecho un drag real)
+  let didDrag = false;
+  el.addEventListener('click', ()=>{ if(!didDrag) openDaySheet(dKey); });
+  el.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); openDaySheet(dKey);} });
+
+  el.addEventListener('dragstart', (e)=>{
+    didDrag = true;
+    dragSourceKey = dKey;
+    el.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', dKey);
+  });
+  el.addEventListener('dragend', ()=>{
+    el.classList.remove('dragging');
+    document.querySelectorAll('.drag-over').forEach(n=>n.classList.remove('drag-over'));
+    setTimeout(()=>{ didDrag = false; }, 50);
+  });
+  el.addEventListener('dragover', (e)=>{
+    e.preventDefault();
+    if(dragSourceKey && dragSourceKey !== dKey) el.classList.add('drag-over');
+  });
+  el.addEventListener('dragleave', ()=>{ el.classList.remove('drag-over'); });
+  el.addEventListener('drop', (e)=>{
+    e.preventDefault();
+    el.classList.remove('drag-over');
+    const sourceKey = e.dataTransfer.getData('text/plain') || dragSourceKey;
+    if(sourceKey && sourceKey !== dKey){
+      swapDays(sourceKey, dKey);
+      onChange();
+    }
+    dragSourceKey = null;
+  });
+
+  // --- Soporte táctil (móvil): long-press y arrastre con Pointer Events ---
+  // El drag-and-drop nativo HTML5 no funciona bien con touch en muchos móviles,
+  // así que implementamos un long-press (350ms) que activa el "modo arrastre":
+  // mientras se mantiene el dedo, se resalta la celda bajo el dedo; al soltar, se intercambia.
+  let pressTimer = null;
+  let touchDragging = false;
+
+  el.addEventListener('touchstart', (e)=>{
+    pressTimer = setTimeout(()=>{
+      touchDragging = true;
+      didDrag = true;
+      dragSourceKey = dKey;
+      el.classList.add('dragging');
+      if(navigator.vibrate) navigator.vibrate(15);
+    }, 350);
+  }, {passive:true});
+
+  el.addEventListener('touchmove', (e)=>{
+    if(!touchDragging) { clearTimeout(pressTimer); return; }
+    e.preventDefault();
+    const touch = e.touches[0];
+    const target = document.elementFromPoint(touch.clientX, touch.clientY);
+    const dropTarget = target && target.closest('[data-dkey]');
+    document.querySelectorAll('.drag-over').forEach(n=>{ if(n!==dropTarget) n.classList.remove('drag-over'); });
+    if(dropTarget && dropTarget.dataset.dkey !== dKey){
+      dropTarget.classList.add('drag-over');
+    }
+  }, {passive:false});
+
+  el.addEventListener('touchend', (e)=>{
+    clearTimeout(pressTimer);
+    if(touchDragging){
+      const touch = e.changedTouches[0];
+      const target = document.elementFromPoint(touch.clientX, touch.clientY);
+      const dropTarget = target && target.closest('[data-dkey]');
+      document.querySelectorAll('.drag-over').forEach(n=>n.classList.remove('drag-over'));
+      el.classList.remove('dragging');
+      if(dropTarget && dropTarget.dataset.dkey && dropTarget.dataset.dkey !== dKey){
+        swapDays(dKey, dropTarget.dataset.dkey);
+        onChange();
+      }
+      touchDragging = false;
+      dragSourceKey = null;
+      setTimeout(()=>{ didDrag = false; }, 50);
+    }
+  });
+  el.addEventListener('touchcancel', ()=>{
+    clearTimeout(pressTimer);
+    touchDragging = false;
+    el.classList.remove('dragging');
+    document.querySelectorAll('.drag-over').forEach(n=>n.classList.remove('drag-over'));
+  });
+}
+
+/* ============================================================
+   DAY DETAIL SHEET — ver y cambiar comida/cena de un día
+   ============================================================ */
+const overlay = document.getElementById('dayOverlay');
+const sheet = document.getElementById('daySheet');
+let creatingCustomFor = null; // {meal, dKey} mientras el formulario de plato propio está abierto
+let customIngRows = [];       // filas de ingredientes del formulario en curso
+
+function closeSheet(){
+  overlay.classList.remove('show');
+  creatingCustomFor = null;
+}
+overlay.addEventListener('click', (e)=>{ if(e.target===overlay) closeSheet(); });
+document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeSheet(); });
+
+function openDaySheet(dKey){
+  creatingCustomFor = null;
+  renderDaySheet(dKey);
+  overlay.classList.add('show');
+}
+
+function renderDaySheet(dKey, swapMeal){
+  const mKey = dKey.slice(0,7);
+  const day = state.monthAssignments[mKey][dKey];
+  const comida = getRecipe(day.comida);
+  const cena = getRecipe(day.cena);
+  const [y,m,d] = dKey.split('-').map(Number);
+  const niceDate = new Date(y, m-1, d).toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
+
+  function mealBlock(meal, recipe){
+    const label = meal==='comida' ? 'Comida' : 'Cena';
+    const isCreating = creatingCustomFor && creatingCustomFor.meal===meal && creatingCustomFor.dKey===dKey;
+    const portionMult = getPortionMultiplier();
+    const members = (state.profile && state.profile.members) || [];
+    const excluded = getExcludedVegLabels(recipe);
+    const excludedNote = excluded.length ? `<div class="excluded-note">sin ${excluded.join(', ')}</div>` : '';
+    return `
+      <div class="meal-block">
+        <div class="meal-label">${label}</div>
+        <h4 class="dish-name">${recipe.name}</h4>
+        ${excludedNote}
+        <div class="dish-meta">
+          <span>🔥 ${recipe.kcal} kcal (por persona)</span>
+          ${members.length ? `<span>🍽️ ${getHouseholdSummary()}</span>` : ''}
+        </div>
+        <div class="meal-actions">
+          <button class="btn btn-secondary btn-sm" data-swap="${meal}">Cambiar plato</button>
+        </div>
+        ${swapMeal===meal ? renderSwapOptions(meal, dKey) : ''}
+        ${isCreating ? renderCustomForm(meal, dKey) : ''}
+      </div>
+    `;
+  }
+
+  sheet.innerHTML = `
+    <div class="sheet-head">
+      <div>
+        <h3>${niceDate}</h3>
+        <div class="date-sub">Total del día: ${comida.kcal + cena.kcal} kcal</div>
+      </div>
+      <button class="close-x" aria-label="Cerrar">✕</button>
+    </div>
+    ${mealBlock('comida', comida)}
+    ${mealBlock('cena', cena)}
+  `;
+
+  sheet.querySelector('.close-x').addEventListener('click', closeSheet);
+  sheet.querySelectorAll('[data-swap]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const meal = btn.dataset.swap;
+      creatingCustomFor = null;
+      renderDaySheet(dKey, swapMeal === meal ? null : meal);
+    });
+  });
+  sheet.querySelectorAll('.swap-option').forEach(opt=>{
+    opt.addEventListener('click', ()=>{
+      const meal = opt.dataset.meal;
+      const recipeId = opt.dataset.id;
+      state.monthAssignments[mKey][dKey][meal] = recipeId;
+      saveState();
+      renderDaySheet(dKey, null);
+      renderMenuView(viewYear, viewMonth);
+    });
+  });
+  const createBtn = sheet.querySelector('[data-create-custom]');
+  if(createBtn){
+    createBtn.addEventListener('click', ()=>{
+      const meal = createBtn.dataset.createCustom;
+      creatingCustomFor = {meal, dKey};
+      customIngRows = [{n:'',q:'',u:'g',cat:'Verdulería'}];
+      renderDaySheet(dKey, null);
+    });
+  }
+  attachCustomFormHandlers(dKey, mKey);
+}
+
+function renderSwapOptions(meal, dKey){
+  const [y,m] = dKey.split('-').map(Number);
+  const season = getSeasonForMonth(m-1);
+  const candidates = getCandidates(meal, state.profile, season);
+  const mKey = dKey.slice(0,7);
+  const currentId = state.monthAssignments[mKey][dKey][meal];
+  const options = candidates.filter(r=>r.id!==currentId);
+  return `
+    <div class="swap-options">
+      ${options.map(r=>`
+        <div class="swap-option${r.custom?' custom-dish':''}" data-meal="${meal}" data-id="${r.id}">
+          <span class="name">${r.name}</span>
+          <span class="kcal">${r.kcal} kcal</span>
+        </div>
+      `).join('')}
+      <button class="create-dish-btn" data-create-custom="${meal}">+ Crear mi propio plato</button>
+    </div>
+  `;
+}
+
+/* ============================================================
+   FORMULARIO DE PLATO PERSONALIZADO
+   El usuario escribe el nombre, kcal aproximadas y los ingredientes
+   principales (cantidad + unidad + categoría) para que cuenten bien
+   en la lista de la compra. Se guarda en state.customRecipes y a
+   partir de ahí se comporta como cualquier otra receta del banco.
+   ============================================================ */
+const CAT_OPTIONS = ['Verdulería','Carnicería','Pescadería','Frutería/Otros','Despensa'];
+const UNIT_OPTIONS = ['g','kg','ml','l','ud','cda','cdta','manojo','lata'];
+
+function renderCustomForm(meal, dKey){
+  const estimated = estimateRecipeKcal(
+    customIngRows
+      .map(r=>({n:(r.n||'').trim(), q:parseFloat(r.q)||0, u:r.u||'g'}))
+      .filter(r=>r.n && r.q>0)
+  );
+  return `
+    <div class="custom-form" data-custom-form="${meal}">
+      <div class="form-row">
+        <label>Nombre del plato</label>
+        <input type="text" id="customName_${meal}" placeholder="ej. Pollo al curry con arroz">
+      </div>
+      <div class="form-row">
+        <label>Ingredientes principales (cantidades para 1 persona)</label>
+        <div id="ingRows_${meal}">
+          ${customIngRows.map((row, i)=>renderIngRow(meal, i, row)).join('')}
+        </div>
+        <button type="button" class="add-ing-btn" data-add-ing="${meal}">+ Añadir ingrediente</button>
+        <div class="hint" style="margin-top:2px;">Pon la cantidad que comerías tú solo/a — la lista de la compra ya multiplica esto según cuántas personas hay en casa.</div>
+      </div>
+      <div class="kcal-estimate" id="kcalEstimate_${meal}">🔥 Calorías estimadas: <strong>${estimated || 0} kcal</strong></div>
+      <div class="custom-form-actions">
+        <button class="btn btn-ghost btn-sm" data-cancel-custom="${meal}">Cancelar</button>
+        <button class="btn btn-primary btn-sm" data-save-custom="${meal}">Guardar plato</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderIngRow(meal, i, row){
+  return `
+    <div class="ing-row" data-ing-idx="${i}">
+      <input type="text" placeholder="Ingrediente" value="${row.n||''}" data-ing-field="n" data-ing-idx="${i}">
+      <input type="number" placeholder="Cant." value="${row.q||''}" min="0" step="0.1" data-ing-field="q" data-ing-idx="${i}">
+      <select data-ing-field="u" data-ing-idx="${i}">
+        ${UNIT_OPTIONS.map(u=>`<option value="${u}" ${row.u===u?'selected':''}>${u}</option>`).join('')}
+      </select>
+      <select data-ing-field="cat" data-ing-idx="${i}">
+        ${CAT_OPTIONS.map(c=>`<option value="${c}" ${row.cat===c?'selected':''}>${c}</option>`).join('')}
+      </select>
+      <button type="button" class="ing-remove" data-remove-ing="${i}" aria-label="Quitar ingrediente">✕</button>
+    </div>
+  `;
+}
+
+function attachCustomFormHandlers(dKey, mKey){
+  const formEl = sheet.querySelector('[data-custom-form]');
+  if(!formEl) return;
+  const meal = formEl.dataset.customForm;
+
+  function updateKcalEstimate(){
+    const estEl = document.getElementById(`kcalEstimate_${meal}`);
+    if(!estEl) return;
+    const valid = customIngRows
+      .map(r=>({n:(r.n||'').trim(), q:parseFloat(r.q)||0, u:r.u||'g'}))
+      .filter(r=>r.n && r.q>0);
+    const est = estimateRecipeKcal(valid);
+    estEl.innerHTML = `🔥 Calorías estimadas: <strong>${est} kcal</strong>`;
+  }
+
+  // Capturar cambios en filas de ingredientes en customIngRows (en memoria, sin re-render por cada tecla)
+  // y recalcular la estimación de calorías en vivo sin perder el foco del input.
+  formEl.querySelectorAll('[data-ing-field]').forEach(input=>{
+    input.addEventListener('input', ()=>{
+      const idx = parseInt(input.dataset.ingIdx);
+      const field = input.dataset.ingField;
+      customIngRows[idx][field] = input.value;
+      updateKcalEstimate();
+    });
+    input.addEventListener('change', ()=>{
+      const idx = parseInt(input.dataset.ingIdx);
+      const field = input.dataset.ingField;
+      customIngRows[idx][field] = input.value;
+      updateKcalEstimate();
+    });
+  });
+
+  formEl.querySelectorAll('[data-remove-ing]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const idx = parseInt(btn.dataset.removeIng);
+      if(customIngRows.length > 1){
+        customIngRows.splice(idx,1);
+        renderDaySheet(dKey, null);
+      }
+    });
+  });
+
+  const addBtn = sheet.querySelector(`[data-add-ing="${meal}"]`);
+  if(addBtn){
+    addBtn.addEventListener('click', ()=>{
+      customIngRows.push({n:'',q:'',u:'g',cat:'Verdulería'});
+      renderDaySheet(dKey, null);
+    });
+  }
+
+  const cancelBtn = sheet.querySelector(`[data-cancel-custom="${meal}"]`);
+  if(cancelBtn){
+    cancelBtn.addEventListener('click', ()=>{
+      creatingCustomFor = null;
+      renderDaySheet(dKey, meal);
+    });
+  }
+
+  const saveBtn = sheet.querySelector(`[data-save-custom="${meal}"]`);
+  if(saveBtn){
+    saveBtn.addEventListener('click', ()=>{
+      const nameInput = document.getElementById(`customName_${meal}`);
+      const name = nameInput.value.trim();
+
+      if(!name){ alert('Escribe un nombre para el plato.'); return; }
+
+      const validIngs = customIngRows
+        .map(r=>({n:(r.n||'').trim(), q:parseFloat(r.q)||0, u:r.u||'g', cat:r.cat||'Verdulería'}))
+        .filter(r=>r.n && r.q>0);
+
+      if(validIngs.length===0){ alert('Añade al menos un ingrediente con nombre y cantidad.'); return; }
+
+      const kcal = estimateRecipeKcal(validIngs);
+      const newId = 'custom_' + Date.now();
+      const newRecipe = {
+        id:newId, meal, name, kcal, tags:[], veg:[], season:'todo', custom:true,
+        ing: validIngs
+      };
+      state.customRecipes.push(newRecipe);
+      state.monthAssignments[mKey][dKey][meal] = newId;
+      saveState();
+      creatingCustomFor = null;
+      renderDaySheet(dKey, null);
+      renderMenuView(viewYear, viewMonth);
+    });
+  }
+}
+
+/* ============================================================
+   LISTA DE LA COMPRA — agrupada por semana y categoría
+   ============================================================ */
+function getWeeksInMonth(year, month){
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const weeks = [];
+  let current = [];
+  for(let d=1; d<=daysInMonth; d++){
+    const dow = (new Date(year, month, d).getDay() + 6) % 7; // lunes=0
+    current.push(dateKey(year, month, d));
+    if(dow===6 || d===daysInMonth){
+      weeks.push(current);
+      current = [];
+    }
+  }
+  return weeks;
+}
+
+let activeWeekIdx = 0;
+
+function renderShoppingView(){
+  const members = (state.profile && state.profile.members) || [];
+  document.getElementById('householdBadge').textContent = members.length
+    ? `🍽️ ${getHouseholdSummary()}`
+    : '🍽️ Cantidades para 1 persona';
+
+  const weeks = getWeeksInMonth(viewYear, viewMonth);
+  const tabsEl = document.getElementById('weekTabs');
+  tabsEl.innerHTML = weeks.map((w,i)=>{
+    const first = w[0].slice(8), last = w[w.length-1].slice(8);
+    return `<button class="week-tab${i===activeWeekIdx?' active':''}" data-idx="${i}">Semana ${i+1} (${first}–${last})</button>`;
+  }).join('');
+  tabsEl.querySelectorAll('.week-tab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      activeWeekIdx = parseInt(btn.dataset.idx);
+      renderShoppingView();
+    });
+  });
+  renderShoppingGrid(weeks[activeWeekIdx] || weeks[0]);
+}
+
+function renderShoppingGrid(weekDays){
+  const aggregated = {}; // key: name -> {qty, unit, cat}
+  const portionMult = getPortionMultiplier();
+
+  weekDays.forEach(dKey=>{
+    const mKeyForDay = dKey.slice(0,7);
+    const [y,m] = mKeyForDay.split('-').map(Number);
+    ensureMonthExists(y, m-1); // por si la semana cae en un mes que aún no se había generado
+    const assignments = state.monthAssignments[mKeyForDay];
+    const day = assignments && assignments[dKey];
+    if(!day) return;
+    [getRecipe(day.comida), getRecipe(day.cena)].forEach(recipe=>{
+      recipe.ing.forEach(item=>{
+        if(isIngredientExcluded(item.n)) return; // exclusión suave: no comprar este ingrediente
+        const key = item.n + '|' + item.u;
+        if(!aggregated[key]){
+          aggregated[key] = {name:item.n, qty:0, unit:item.u, cat:item.cat};
+        }
+        aggregated[key].qty += item.q * portionMult;
+      });
+    });
+  });
+
+  const byCat = {};
+  Object.values(aggregated).forEach(item=>{
+    if(!byCat[item.cat]) byCat[item.cat] = [];
+    byCat[item.cat].push(item);
+  });
+
+  const catOrder = ['Verdulería','Carnicería','Pescadería','Frutería/Otros','Despensa'];
+  const weekKey = weekDays[0];
+
+  const grid = document.getElementById('shopGrid');
+  grid.innerHTML = catOrder.filter(c=>byCat[c]).map(cat=>{
+    const items = byCat[cat].sort((a,b)=>a.name.localeCompare(b.name));
+    return `
+      <div class="shop-cat">
+        <h4>${catIcon(cat)} ${cat}</h4>
+        ${items.map(item=>{
+          const itemKey = `${weekKey}:${item.name}`;
+          const checked = !!state.checkedItems[itemKey];
+          const qtyDisplay = roundQty(item.qty) + ' ' + item.unit;
+          return `
+            <div class="shop-item${checked?' checked':''}">
+              <input type="checkbox" id="${itemKey}" ${checked?'checked':''}>
+              <label for="${itemKey}">${item.name}</label>
+              <span class="qty">${qtyDisplay}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener('change', ()=>{
+      state.checkedItems[cb.id] = cb.checked;
+      saveState();
+      cb.closest('.shop-item').classList.toggle('checked', cb.checked);
+    });
+  });
+}
+
+function roundQty(q){
+  return Number.isInteger(q) ? q : Math.round(q*10)/10;
+}
+function catIcon(cat){
+  return {'Verdulería':'🥬','Carnicería':'🥩','Pescadería':'🐟','Frutería/Otros':'🥚','Despensa':'🫙'}[cat] || '🛒';
+}
+
+document.getElementById('resetChecksBtn').addEventListener('click', ()=>{
+  Object.keys(state.checkedItems).forEach(k=>delete state.checkedItems[k]);
+  saveState();
+  renderShoppingView();
+});
+
+/* ============================================================
+   SETTINGS VIEW
+   ============================================================ */
+const GOAL_LABELS = {perder:'Perder peso', mantener:'Mantener peso', ganar:'Ganar músculo'};
+const SEX_LABELS = {mujer:'Mujer', hombre:'Hombre'};
+const ACT_LABELS = {baja:'Baja', media:'Media', alta:'Alta'};
+const REST_LABELS = {sin_gluten:'Sin gluten', sin_lactosa:'Sin lactosa', vegetariano:'Vegetariano', vegano:'Vegano'};
+const PROTEIN_LABELS = Object.fromEntries(PROTEIN_OPTIONS.map(p=>[p.val,p.label]));
+const VEG_LABELS = Object.fromEntries(VEG_OPTIONS.map(v=>[v.val,v.label]));
+
+function buildChoiceGroup(el, labels, multi){
+  el.innerHTML = Object.entries(labels).map(([val,label])=>`<div class="choice" data-val="${val}">${label}</div>`).join('');
+  setupChoiceGroup(el, multi);
+}
+buildChoiceGroup(document.getElementById('goalGroup2'), GOAL_LABELS, false);
+buildChoiceGroup(document.getElementById('sexGroup2'), SEX_LABELS, false);
+buildChoiceGroup(document.getElementById('activityGroup2'), ACT_LABELS, false);
+buildChoiceGroup(document.getElementById('restrictionGroup2'), REST_LABELS, true);
+buildChoiceGroup(document.getElementById('proteinGroup2'), PROTEIN_LABELS, true);
+buildChoiceGroup(document.getElementById('vegGroup2'), VEG_LABELS, true);
+
+function fillSettingsForm(){
+  const p = state.profile;
+  if(!p) return;
+  selectChip(document.getElementById('goalGroup2'), p.goal);
+  selectChip(document.getElementById('sexGroup2'), p.sex);
+  selectChip(document.getElementById('activityGroup2'), p.activity);
+  [...document.getElementById('restrictionGroup2').children].forEach(c=>c.classList.remove('selected'));
+  (p.restrictions||[]).forEach(r=>{
+    const chip = document.querySelector(`#restrictionGroup2 .choice[data-val="${r}"]`);
+    if(chip) chip.classList.add('selected');
+  });
+  [...document.getElementById('proteinGroup2').children].forEach(c=>c.classList.remove('selected'));
+  (p.proteins||[]).forEach(pr=>{
+    const chip = document.querySelector(`#proteinGroup2 .choice[data-val="${pr}"]`);
+    if(chip) chip.classList.add('selected');
+  });
+  [...document.getElementById('vegGroup2').children].forEach(c=>c.classList.remove('selected'));
+  (p.vegExclude||[]).forEach(v=>{
+    const chip = document.querySelector(`#vegGroup2 .choice[data-val="${v}"]`);
+    if(chip) chip.classList.add('selected');
+  });
+  document.getElementById('ageInput2').value = p.age;
+  document.getElementById('weightInput2').value = p.weight;
+  document.getElementById('heightInput2').value = p.height;
+  document.getElementById('dislikesInput2').value = p.dislikes || '';
+  // Cargar miembros del hogar
+  tempMembers = [...(p.members || [])];
+  renderMembersList('membersListSettings');
+}
+function selectChip(groupEl, val){
+  [...groupEl.children].forEach(c=>c.classList.toggle('selected', c.dataset.val===val));
+}
+
+document.getElementById('addMemberSettings').addEventListener('click', ()=>{
+  showAddMemberForm('membersListSettings', 'addMemberSettings');
+});
+
+document.getElementById('regenerateBtn').addEventListener('click', ()=>{
+  const goal = getSelectedSingle(document.getElementById('goalGroup2'));
+  const sex = getSelectedSingle(document.getElementById('sexGroup2'));
+  const activity = getSelectedSingle(document.getElementById('activityGroup2'));
+  const age = parseInt(document.getElementById('ageInput2').value);
+  const weight = parseFloat(document.getElementById('weightInput2').value);
+  const height = parseFloat(document.getElementById('heightInput2').value);
+  const members = [...tempMembers];
+  const restrictions = getSelected(document.getElementById('restrictionGroup2'));
+  const proteins = getSelected(document.getElementById('proteinGroup2'));
+  const vegExclude = getSelected(document.getElementById('vegGroup2'));
+  const dislikes = document.getElementById('dislikesInput2').value.trim();
+
+  if(!goal || !sex || !activity || !age || !weight || !height){
+    alert('Por favor completa todos los campos.');
+    return;
+  }
+  if(!restrictions.includes('vegano') && !restrictions.includes('vegetariano') && proteins.length===0){
+    alert('Marca al menos una proteína (o elige vegetariano/vegano arriba) para poder generar tu menú.');
+    return;
+  }
+
+  state.profile = {goal, sex, activity, age, weight, height, members, restrictions, proteins, vegExclude, dislikes};
+  // Regenerar todos los meses que ya existían para reflejar el nuevo perfil
+  Object.keys(state.monthAssignments).forEach(mk=>{
+    const [y,m] = mk.split('-').map(Number);
+    generateMonth(y, m-1, state.profile);
+  });
+  saveState();
+  renderMenuView(viewYear, viewMonth);
+  showView('menu');
+});
+
+document.getElementById('resetAllBtn').addEventListener('click', ()=>{
+  if(confirm('¿Seguro que quieres borrar todos tus datos y empezar de nuevo?')){
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+});
+
+/* ============================================================
+   INICIO
+   ============================================================ */
+(function init(){
+  if(state.profile){
+    document.getElementById('mainTabs').style.display = 'flex';
+    const now = new Date();
+    const [y,m] = (state.currentMonthKey || monthKey(now.getFullYear(), now.getMonth())).split('-').map(Number);
+    showView('menu');
+    renderMenuView(y, m-1);
+  }
+})();
+</script>
+</body>
+</html>
